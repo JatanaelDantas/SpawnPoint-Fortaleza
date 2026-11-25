@@ -31,6 +31,8 @@ public class EventoService {
         novoEvento.setDescricao(request.getDescricao());
         novoEvento.setLocal(request.getLocal());
         novoEvento.setDataHora(request.getDataHora());
+        novoEvento.setLatitude(request.getLatitude());
+        novoEvento.setLongitude(request.getLongitude());
 
         novoEvento.setEmpresa(empresaEncontrada);
 
@@ -47,7 +49,8 @@ public class EventoService {
         eventoExistente.setDescricao(request.getDescricao());
         eventoExistente.setLocal(request.getLocal());
         eventoExistente.setDataHora(request.getDataHora());
-
+        eventoExistente.setLatitude(request.getLatitude());
+        eventoExistente.setLongitude(request.getLongitude());
         return eventoRepository.save(eventoExistente);
     }
 

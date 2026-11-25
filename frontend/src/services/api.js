@@ -171,6 +171,23 @@ export const concluirOnboarding =
       }
     );
 
-
-    return tratarResposta(res);
+    return tratarResposta(res);    
   };
+
+  const API_BASE_URL = 'http://localhost:8080/api';
+
+export const listarLocais = async () => {
+  const res = await fetch(`${API_BASE_URL}/locais`, {
+    method: 'GET',
+    headers: { 'Content-Type': 'application/json' }
+  });
+  return tratarResposta(res);
+};
+
+export const listarEventos = async () => {
+  const res = await fetch(`${API_BASE_URL}/eventos`, {
+    method: 'GET',
+    headers: { 'Content-Type': 'application/json' }
+  });
+  return tratarResposta(res);
+};

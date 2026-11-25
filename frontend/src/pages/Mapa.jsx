@@ -1,67 +1,38 @@
-import { useEffect, useState } from 'react';
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { MapContainer, TileLayer, Marker, Polyline } from 'react-leaflet';
+import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './Mapa.css';
-import { createSpawnPin, PIN_ICONS } from '../components/SpawnPin';
+
+import { createSpawnPin } from '../components/SpawnPin';
 import PainelPesquisa from '../components/PainelPesquisa';
 import BarraNavegacao from '../components/BarraNavegacao';
-
-
-const MOCK_LOCAIS = [ //PRA TESTAR A LOGICA DE PESQUISA E FILTRO, POSTERIORMENTE VAI SER SUBSTITUIDO POR UMA REQUISIÇÃO AO BACKEND
-  {
-    id: 1,
-    nome: "Centro TCG Universitário",
-    endereco: "Biblioteca da UNIFOR",
-    descricao: "Mesas de tabuleiro disponíveis.",
-    categoria: "TCG",
-    lat: -3.7686, 
-    lng: -38.4820,
-    cor: "#ff6b00", 
-    icone: PIN_ICONS.STORE 
-  },
-  {
-    id: 2,
-    nome: "Bunker Aldeota",
-    endereco: "Rua Tibúrcio Cavalcante, 800 - Aldeota",
-    descricao: "Lan house focada em e-sports e campeonatos.",
-    categoria: "GAMES",
-    lat: -3.7345, 
-    lng: -38.5023,
-    cor: "#0099ff", 
-    icone: PIN_ICONS.GAMES
-  },
-  {
-    id: 3,
-    nome: "Taverna do Dragão",
-    endereco: "Benfica",
-    descricao: "Restaurante temático com boardgames e RPG.",
-    categoria: "FOOD",
-    lat: -3.7412, 
-    lng: -38.5350,
-    cor: "#aa3bff", 
-    icone: PIN_ICONS.FOOD
-  },
-  {
-    id: 4,
-    nome: "Arena Retrô",
-    endereco: "Centro",
-    descricao: "Fliperamas clássicos e jogos arcade.",
-    categoria: "ARCADE",
-    lat: -3.7250, 
-    lng: -38.5270,
-    cor: "#ff0055", 
-    icone: PIN_ICONS.GAMES
-  }
-];
+import Toast from '../components/Toast';
+import CardDetalhesPonto from '../components/CardDetalhesPonto';
+import ResumoRota from '../components/ResumoRota';
+import { MapClickHandler, MapController, iconeUsuario } from '../components/ControlesMapa';
+import { carregarPontosDoMapa, calcularRotaOSRM } from '../services/mapaService';
 
 export default function Mapa() {
-  const navigate = useNavigate();
-  const [logado, setLogado] = useState(false);
+  const [logado, setLogado] = useState(Boolean(localStorage.getItem('token')));
+  const [textoPesquisa, setTextoPesquisa] = useState('');
+  const [pontosMapa, setPontosMapa] = useState([]);
+  const [carregando, setCarregando] = useState(true);
+  const [toast, setToast] = useState({ msg: '', type: '' });
+
+  const [pontoSelecionado, setPontoSelecionado] = useState(null);
+  const [centroMapa, setCentroMapa] = useState(null);
+
+  const [posicaoUsuario, setPosicaoUsuario] = useState(null);
+  const [rotaCoordenadas, setRotaCoordenadas] = useState([]);
+  const [infoRota, setInfoRota] = useState(null);
+  const [calculandoRota, setCalculandoRota] = useState(false);
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (token) setLogado(true);
+    carregarPontosDoMapa()
+      .then(setPontosMapa)
+      .catch((err) => setToast({ msg: err.message || 'Erro ao carregar pontos.', type: 'error' }))
+      .finally(() => setCarregando(false));
   }, []);
 
   const handleLogout = () => {
@@ -69,55 +40,146 @@ export default function Mapa() {
     localStorage.removeItem('tipoUsuario');
     setLogado(false);
   };
-  const [textoPesquisa, setTextoPesquisa] = useState("");
 
-  const locaisFiltrados = MOCK_LOCAIS.filter((local) => {
-    const nomeLocal = local.nome.toLowerCase();
-    const categoriaLocal = local.categoria.toLowerCase();
-    const enderecoLocal = local.endereco.toLowerCase();
-    const termoBuscado = textoPesquisa.toLowerCase();
+  const limparRota = () => {
+    setRotaCoordenadas([]);
+    setInfoRota(null);
+  };
 
-    return nomeLocal.includes(termoBuscado) || categoriaLocal.includes(termoBuscado) || enderecoLocal.includes(termoBuscado);
-  });
+  const handleTracarRota = (destino) => {
+    if (!navigator.geolocation) {
+      setToast({ msg: 'Seu navegador não suporta geolocalização.', type: 'error' });
+      return;
+    }
+
+    setCalculandoRota(true);
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const origem = [pos.coords.latitude, pos.coords.longitude];
+        setPosicaoUsuario(origem);
+
+        try {
+          const { coordenadas, resumo } = await calcularRotaOSRM(origem, destino);
+          setRotaCoordenadas(coordenadas);
+          setInfoRota({ ...resumo, destinoUid: destino.uid });
+        } catch {
+          setToast({ msg: 'Não foi possível calcular a rota agora.', type: 'error' });
+        } finally {
+          setCalculandoRota(false);
+        }
+      },
+      () => {
+        setCalculandoRota(false);
+        setToast({ msg: 'Permita o acesso à localização para traçar a rota.', type: 'error' });
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+
+    setCalculandoRota(true);
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const origem = [pos.coords.latitude, pos.coords.longitude];
+        setPosicaoUsuario(origem);
+
+        try {
+          const { coordenadas, resumo } = await calcularRotaOSRM(origem, destino);
+          setRotaCoordenadas(coordenadas);
+          setInfoRota(resumo);
+        } catch {
+          setToast({ msg: 'Não foi possível calcular a rota agora.', type: 'error' });
+        } finally {
+          setCalculandoRota(false);
+        }
+      },
+      () => {
+        setCalculandoRota(false);
+        setToast({ msg: 'Permita o acesso à localização para traçar a rota.', type: 'error' });
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
+  const locaisFiltrados = useMemo(() => {
+    const termo = textoPesquisa.toLowerCase();
+    return pontosMapa.filter((local) =>
+      local.nome.toLowerCase().includes(termo) ||
+      local.categoria.toLowerCase().includes(termo) ||
+      local.endereco.toLowerCase().includes(termo) ||
+      local.empresaNome.toLowerCase().includes(termo)
+    );
+  }, [pontosMapa, textoPesquisa]);
+
+  useEffect(() => {
+    if (pontoSelecionado && !locaisFiltrados.some((local) => local.uid === pontoSelecionado.uid)) {
+      setPontoSelecionado(null);
+    }
+
+    if (infoRota?.destinoUid && !locaisFiltrados.some((local) => local.uid === infoRota.destinoUid)) {
+      limparRota();
+    }
+  }, [locaisFiltrados, pontoSelecionado, infoRota]);
 
   return (
     <div className="mapa-wrapper">
-      
+      <Toast message={toast.msg} type={toast.type} onClose={() => setToast({ msg: '' })} />
       <BarraNavegacao logado={logado} handleLogout={handleLogout} />
-      
-      <PainelPesquisa 
-        texto={textoPesquisa} 
-        aoDigitar={setTextoPesquisa} 
+      <PainelPesquisa texto={textoPesquisa} aoDigitar={setTextoPesquisa} />
+
+      {carregando && (
+        <div className="hud-status-banner">Sincronizando pontos com o servidor...</div>
+      )}
+
+      <CardDetalhesPonto
+        ponto={pontoSelecionado}
+        calculandoRota={calculandoRota}
+        aoFechar={() => setPontoSelecionado(null)}
+        aoTracarRota={handleTracarRota}
       />
-      
-      <MapContainer 
-        center={[-3.7327, -38.5270]} 
-        zoom={13} 
-        className="map-container custom-map-filter" 
-        zoomControl={false} 
+
+      <ResumoRota infoRota={infoRota} aoLimpar={limparRota} />
+
+      <MapContainer
+        center={[-3.7327, -38.5270]}
+        zoom={13}
+        className="map-container custom-map-filter"
+        zoomControl={false}
       >
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          attribution='© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
-        {/* VARREDURA DE PINS MOCKADOS */}
-        {locaisFiltrados.map((local) => (
-          <Marker 
-            key={local.id} 
-            position={[local.lat, local.lng]} 
-            icon={createSpawnPin(local.cor, local.icone)}
-          > 
-            <Popup className="custom-popup">
-              <div className="popup-content">
-                <b>{local.nome}</b><br />
-                <span>{local.endereco}</span><br/>
-                <i>{local.descricao}</i>
-              </div>
-            </Popup>
-          </Marker>
-        ))}
+        <MapClickHandler aoClicarFora={() => setPontoSelecionado(null)} />
+        <MapController centro={centroMapa} rotaCoordenadas={rotaCoordenadas} />
 
+        {posicaoUsuario && <Marker position={posicaoUsuario} icon={iconeUsuario} />}
+
+        {rotaCoordenadas.length > 0 && (
+          <Polyline
+            positions={rotaCoordenadas}
+            pathOptions={{ color: '#ff6b00', weight: 5, opacity: 0.9 }}
+          />
+        )}
+
+        {locaisFiltrados.map((local) => (
+         <Marker
+            key={local.uid}
+            position={[local.lat, local.lng]}
+            icon={createSpawnPin(local.cor, local.icone)}
+            eventHandlers={{
+              click: (e) => {
+                L.DomEvent.stopPropagation(e);
+                if (pontoSelecionado?.uid !== local.uid) {
+                  limparRota();
+                }
+                setPontoSelecionado(local);
+                setCentroMapa([local.lat, local.lng]);
+              }
+            }}
+          />
+        ))}
       </MapContainer>
     </div>
   );
