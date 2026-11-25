@@ -12,10 +12,13 @@ import CardDetalhesPonto from '../components/CardDetalhesPonto';
 import ResumoRota from '../components/ResumoRota';
 import { MapClickHandler, MapController, iconeUsuario } from '../components/ControlesMapa';
 import { carregarPontosDoMapa, calcularRotaOSRM } from '../services/mapaService';
+import { useAuth } from '../context/AuthContext';
 
 export default function Mapa() {
-  const [logado, setLogado] = useState(Boolean(localStorage.getItem('token')));
+  const { isAuthenticated, logout, requireAuth } = useAuth();
   const [textoPesquisa, setTextoPesquisa] = useState('');
+  const [categoriaSelecionada, setCategoriaSelecionada] = useState('TODOS');
+  const [bairroSelecionado, setBairroSelecionado] = useState('');
   const [pontosMapa, setPontosMapa] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [toast, setToast] = useState({ msg: '', type: '' });
@@ -35,10 +38,18 @@ export default function Mapa() {
       .finally(() => setCarregando(false));
   }, []);
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('tipoUsuario');
-    setLogado(false);
+  const handleFavoritar = (local) => {
+    requireAuth(() => {
+      console.log(`Ponto ${local.nome} adicionado aos favoritos!`);
+      setToast({ msg: `${local.nome} adicionado aos favoritos!`, type: 'success' });
+    });
+  };
+
+  const handleAvaliar = (local) => {
+    requireAuth(() => {
+      console.log(`Abrindo formulário de avaliação para ${local.nome}`);
+      setToast({ msg: `Avaliação de ${local.nome} em desenvolvimento.`, type: 'success' });
+    });
   };
 
   const limparRota = () => {
@@ -47,69 +58,63 @@ export default function Mapa() {
   };
 
   const handleTracarRota = (destino) => {
-    if (!navigator.geolocation) {
-      setToast({ msg: 'Seu navegador não suporta geolocalização.', type: 'error' });
-      return;
-    }
+    requireAuth(() => {
+      if (!navigator.geolocation) {
+        setToast({ msg: 'Seu navegador não suporta geolocalização.', type: 'error' });
+        return;
+      }
 
-    setCalculandoRota(true);
+      setCalculandoRota(true);
 
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const origem = [pos.coords.latitude, pos.coords.longitude];
-        setPosicaoUsuario(origem);
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const origem = [pos.coords.latitude, pos.coords.longitude];
+          setPosicaoUsuario(origem);
 
-        try {
-          const { coordenadas, resumo } = await calcularRotaOSRM(origem, destino);
-          setRotaCoordenadas(coordenadas);
-          setInfoRota({ ...resumo, destinoUid: destino.uid });
-        } catch {
-          setToast({ msg: 'Não foi possível calcular a rota agora.', type: 'error' });
-        } finally {
+          try {
+            const { coordenadas, resumo } = await calcularRotaOSRM(origem, destino);
+            setRotaCoordenadas(coordenadas);
+            setInfoRota({ ...resumo, destinoUid: destino.uid });
+          } catch {
+            setToast({ msg: 'Não foi possível calcular a rota agora.', type: 'error' });
+          } finally {
+            setCalculandoRota(false);
+          }
+        },
+        () => {
           setCalculandoRota(false);
-        }
-      },
-      () => {
-        setCalculandoRota(false);
-        setToast({ msg: 'Permita o acesso à localização para traçar a rota.', type: 'error' });
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
-
-    setCalculandoRota(true);
-
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const origem = [pos.coords.latitude, pos.coords.longitude];
-        setPosicaoUsuario(origem);
-
-        try {
-          const { coordenadas, resumo } = await calcularRotaOSRM(origem, destino);
-          setRotaCoordenadas(coordenadas);
-          setInfoRota(resumo);
-        } catch {
-          setToast({ msg: 'Não foi possível calcular a rota agora.', type: 'error' });
-        } finally {
-          setCalculandoRota(false);
-        }
-      },
-      () => {
-        setCalculandoRota(false);
-        setToast({ msg: 'Permita o acesso à localização para traçar a rota.', type: 'error' });
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
+          setToast({ msg: 'Permita o acesso à localização para traçar a rota.', type: 'error' });
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    });
   };
 
   const locaisFiltrados = useMemo(() => {
-    const termo = textoPesquisa.toLowerCase();
-    return pontosMapa.filter((local) =>
+  const termo = textoPesquisa.trim().toLowerCase();
+  const bairroTermo = bairroSelecionado.trim().toLowerCase();
+
+  return pontosMapa.filter((local) => {
+    const bateTexto =
+      !termo ||
       local.nome.toLowerCase().includes(termo) ||
       local.categoria.toLowerCase().includes(termo) ||
       local.endereco.toLowerCase().includes(termo) ||
-      local.empresaNome.toLowerCase().includes(termo)
-    );
-  }, [pontosMapa, textoPesquisa]);
+      local.empresaNome.toLowerCase().includes(termo);
+
+    const bateCategoria =
+      categoriaSelecionada === 'TODOS' ||
+      local.categoria.toUpperCase() === categoriaSelecionada ||
+      (categoriaSelecionada === 'EVENTOS' && local.tipoItem === 'EVENTO') ||
+      (categoriaSelecionada === 'ESTABELECIMENTOS' && local.tipoItem !== 'EVENTO');
+      
+    const bateBairro =
+      !bairroTermo ||
+      local.endereco.toLowerCase().includes(bairroTermo);
+
+    return bateTexto && bateCategoria && bateBairro;
+  });
+}, [pontosMapa, textoPesquisa, categoriaSelecionada, bairroSelecionado]);
 
   useEffect(() => {
     if (pontoSelecionado && !locaisFiltrados.some((local) => local.uid === pontoSelecionado.uid)) {
@@ -124,8 +129,17 @@ export default function Mapa() {
   return (
     <div className="mapa-wrapper">
       <Toast message={toast.msg} type={toast.type} onClose={() => setToast({ msg: '' })} />
-      <BarraNavegacao logado={logado} handleLogout={handleLogout} />
-      <PainelPesquisa texto={textoPesquisa} aoDigitar={setTextoPesquisa} />
+      <BarraNavegacao logado={isAuthenticated} handleLogout={logout} />
+      <PainelPesquisa
+        texto={textoPesquisa}
+        aoDigitar={setTextoPesquisa}
+        categoriaSelecionada={categoriaSelecionada}
+        bairroSelecionado={bairroSelecionado}
+        aoAplicarFiltros={({ categoria, bairro }) => {
+        setCategoriaSelecionada(categoria);
+        setBairroSelecionado(bairro);
+    }}
+  />
 
       {carregando && (
         <div className="hud-status-banner">Sincronizando pontos com o servidor...</div>
@@ -136,6 +150,8 @@ export default function Mapa() {
         calculandoRota={calculandoRota}
         aoFechar={() => setPontoSelecionado(null)}
         aoTracarRota={handleTracarRota}
+        aoFavoritar={handleFavoritar}
+        aoAvaliar={handleAvaliar}
       />
 
       <ResumoRota infoRota={infoRota} aoLimpar={limparRota} />
@@ -164,7 +180,7 @@ export default function Mapa() {
         )}
 
         {locaisFiltrados.map((local) => (
-         <Marker
+          <Marker
             key={local.uid}
             position={[local.lat, local.lng]}
             icon={createSpawnPin(local.cor, local.icone)}

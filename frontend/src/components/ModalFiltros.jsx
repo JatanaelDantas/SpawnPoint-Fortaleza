@@ -1,17 +1,21 @@
 import { useState } from 'react';
 
-export default function ModalFiltros({ aoDigitar, fecharModal }) {
-  // Estado local para saber qual botão deve ficar laranja
-  const [ativo, setAtivo] = useState("TODOS");
+export default function ModalFiltros({
+  categoriaAtual = 'TODOS',
+  bairroAtual = '',
+  aoAplicarFiltros,
+  fecharModal
+}) {
+  const [categoria, setCategoria] = useState(categoriaAtual);
+  const [bairro, setBairro] = useState(bairroAtual);
+
+  const toggleBairro = (nomeBairro) => {
+    setBairro((anterior) => (anterior === nomeBairro ? '' : nomeBairro));
+  };
 
   const handleAplicar = () => {
-    // Se for "TODOS", limpa a pesquisa. Se for outro, envia o termo para o mapa.
-    if (ativo === "TODOS") {
-      aoDigitar("");
-    } else {
-      aoDigitar(ativo);
-    }
-    fecharModal(); // Fecha o modal após aplicar
+    aoAplicarFiltros({ categoria, bairro });
+    fecharModal();
   };
 
   return (
@@ -24,26 +28,53 @@ export default function ModalFiltros({ aoDigitar, fecharModal }) {
       <div className="filtros-section">
         <span className="section-title">CATEGORIA</span>
         <div className="tags-grid">
-          <button className={ativo === "TODOS" ? "tag active" : "tag"} onClick={() => setAtivo("TODOS")}>
+          <button
+            className={categoria === 'TODOS' ? 'tag active' : 'tag'}
+            onClick={() => setCategoria('TODOS')}
+          >
             TODOS
           </button>
-          <button className={ativo === "TCG" ? "tag active" : "tag"} onClick={() => setAtivo("TCG")}>
+          <button
+            className={categoria === 'TCG' ? 'tag active' : 'tag'}
+            onClick={() => setCategoria('TCG')}
+          >
             <span className="dot dot-orange"></span> TCG
           </button>
-          <button className={ativo === "BOARDGAMES" ? "tag active" : "tag"} onClick={() => setAtivo("BOARDGAMES")}>
+          <button
+            className={categoria === 'BOARDGAMES' ? 'tag active' : 'tag'}
+            onClick={() => setCategoria('BOARDGAMES')}
+          >
             <span className="dot dot-green"></span> BOARDGAMES
           </button>
-          <button className={ativo === "GAMES" ? "tag active" : "tag"} onClick={() => setAtivo("GAMES")}>
+          <button
+            className={categoria === 'GAMES' ? 'tag active' : 'tag'}
+            onClick={() => setCategoria('GAMES')}
+          >
             <span className="dot dot-blue"></span> GAMES
           </button>
-          <button className={ativo === "ARCADE" ? "tag active" : "tag"} onClick={() => setAtivo("ARCADE")}>
+          <button
+            className={categoria === 'ARCADE' ? 'tag active' : 'tag'}
+            onClick={() => setCategoria('ARCADE')}
+          >
             <span className="dot dot-red"></span> ARCADE
           </button>
-          <button className={ativo === "EVENTOS" ? "tag active" : "tag"} onClick={() => setAtivo("EVENTOS")}>
+          <button
+            className={categoria === 'EVENTOS' ? 'tag active' : 'tag'}
+            onClick={() => setCategoria('EVENTOS')}
+          >
             <span className="dot dot-yellow"></span> EVENTOS
           </button>
-          <button className={ativo === "COMIDA" ? "tag active" : "tag"} onClick={() => setAtivo("COMIDA")}>
+          <button
+            className={categoria === 'COMIDA' ? 'tag active' : 'tag'}
+            onClick={() => setCategoria('COMIDA')}
+          >
             <span className="dot dot-purple"></span> FOOD
+          </button>
+          <button
+            className={categoria === 'ESTABELECIMENTOS' ? 'tag active' : 'tag'}
+            onClick={() => setCategoria('ESTABELECIMENTOS')}
+          >
+            <span className="dot dot-blue"></span> ESTABELECIMENTOS
           </button>
         </div>
       </div>
@@ -51,18 +82,21 @@ export default function ModalFiltros({ aoDigitar, fecharModal }) {
       <div className="filtros-section">
         <span className="section-title">BAIRRO</span>
         <div className="tags-grid">
-          <button className={ativo === "Benfica" ? "tag active" : "tag"} onClick={() => setAtivo("Benfica")}>BENFICA</button>
-          <button className={ativo === "Aldeota" ? "tag active" : "tag"} onClick={() => setAtivo("Aldeota")}>ALDEOTA</button>
-          <button className={ativo === "Meireles" ? "tag active" : "tag"} onClick={() => setAtivo("Meireles")}>MEIRELES</button>
-          <button className={ativo === "Centro" ? "tag active" : "tag"} onClick={() => setAtivo("Centro")}>CENTRO</button>
-          <button className={ativo === "Cocó" ? "tag active" : "tag"} onClick={() => setAtivo("Cocó")}>COCÓ</button>
-          <button className={ativo === "Parangaba" ? "tag active" : "tag"} onClick={() => setAtivo("Parangaba")}>PARANGABA</button>
+          {['Benfica', 'Aldeota', 'Meireles', 'Centro', 'Cocó', 'Parangaba'].map((item) => (
+            <button
+              key={item}
+              className={bairro === item ? 'tag active' : 'tag'}
+              onClick={() => toggleBairro(item)}
+            >
+              {item.toUpperCase()}
+            </button>
+          ))}
         </div>
       </div>
 
       <div className="filtros-footer">
         <button className="btn-aplicar" onClick={handleAplicar}>
-          ✓ APLICAR
+          APLICAR
         </button>
       </div>
     </div>

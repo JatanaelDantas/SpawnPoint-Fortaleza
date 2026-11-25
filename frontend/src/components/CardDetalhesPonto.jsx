@@ -1,37 +1,33 @@
-function formatarDataHora(isoString) {
-  if (!isoString) return 'Horário a confirmar';
-  const data = new Date(isoString);
-  if (Number.isNaN(data.getTime())) return isoString;
-  return data.toLocaleString('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit'
-  });
-}
-
 export default function CardDetalhesPonto({
   ponto,
   calculandoRota,
   aoFechar,
-  aoTracarRota
+  aoTracarRota,
+  aoFavoritar,
+  aoAvaliar
 }) {
   if (!ponto) return null;
 
+  const formatarData = (isoString) => {
+    if (!isoString) return null;
+    const data = new Date(isoString);
+    if (Number.isNaN(data.getTime())) return isoString;
+    return data.toLocaleString('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
   return (
-    <aside className="detalhe-card" onClick={(e) => e.stopPropagation()}>
+    <aside className="detalhe-card">
       <div className="detalhe-card-header">
-        <span
-          className={`detalhe-badge ${
-            ponto.tipoItem === 'EVENTO' ? 'badge-evento' : 'badge-local'
-          }`}
-        >
+        <span className={`detalhe-badge ${ponto.tipoItem === 'EVENTO' ? 'badge-evento' : 'badge-local'}`}>
           {ponto.tipoItem}
         </span>
-        <button className="btn-fechar" onClick={aoFechar} title="Fechar">
-          ✕
-        </button>
+        <button className="btn-fechar" onClick={aoFechar}>✕</button>
       </div>
 
       <h3 className="detalhe-titulo">{ponto.nome}</h3>
@@ -46,7 +42,7 @@ export default function CardDetalhesPonto({
         {ponto.dataHora && (
           <div className="meta-item">
             <span className="meta-label">DATA E HORÁRIO</span>
-            <span className="meta-valor">{formatarDataHora(ponto.dataHora)}</span>
+            <span className="meta-valor">{formatarData(ponto.dataHora)}</span>
           </div>
         )}
 
@@ -58,11 +54,28 @@ export default function CardDetalhesPonto({
 
       <button
         className="btn-ver-rota"
-        disabled={calculandoRota}
         onClick={() => aoTracarRota(ponto)}
+        disabled={calculandoRota}
       >
         {calculandoRota ? 'CALCULANDO ROTA...' : 'VER ROTA ATÉ AQUI'}
       </button>
+
+      <div className="detalhe-acoes-secundarias">
+        <button
+          type="button"
+          className="btn-favoritar-card"
+          onClick={() => aoFavoritar(ponto)}
+        >
+          Favoritar
+        </button>
+        <button
+          type="button"
+          className="btn-avaliar-card"
+          onClick={() => aoAvaliar(ponto)}
+        >
+          Avaliar
+        </button>
+      </div>
     </aside>
   );
 }
