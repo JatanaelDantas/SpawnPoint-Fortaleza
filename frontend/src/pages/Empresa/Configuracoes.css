@@ -1,35 +1,360 @@
-.configuracoes-container h1 {
-  font-size: 28px;
-  font-weight: bold;
-  margin-bottom: 32px;
+.configuracoes-container {
+  display: flex;
+  flex-direction: column;
+  color: #f5f5f5;
+  width: 100%;
+  max-width: 1100px;
 }
 
-.config-option {
+.configuracoes-container * {
+  box-sizing: border-box;
+}
+
+.cfg-page-header {
+  margin-bottom: 30px;
+}
+
+.cfg-page-header h1 {
+  color: #fff;
+  font-size: 30px;
+  font-weight: 800;
+  margin: 0 0 9px;
+}
+
+.cfg-page-header p {
+  color: #999;
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.cfg-content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.cfg-card {
+  background: #1a1a1a;
+  border: 1px solid #303030;
+  border-radius: 10px;
+  padding: 25px;
+}
+
+.cfg-card-header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 24px;
+  gap: 14px;
+  margin-bottom: 25px;
 }
 
-.config-option input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
-  accent-color: #f97316;
-  cursor: pointer;
+.cfg-card-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: #302016;
+  color: #f97316;
+  flex-shrink: 0;
 }
 
-.config-option label {
-  font-size: 16px;
+.cfg-card-header h2 {
   color: #fff;
+  font-size: 17px;
+  font-weight: 800;
+  margin: 0 0 6px;
+}
+
+.cfg-card-header p {
+  color: #888;
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.cfg-opcoes {
+  display: flex;
+  flex-direction: column;
+}
+
+.cfg-opcao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 19px 0;
+  border-bottom: 1px solid #303030;
   cursor: pointer;
 }
 
-.btn-salvar-pref {
-  background-color: #f97316;
+.cfg-opcao:first-child {
+  padding-top: 0;
+}
+
+.cfg-opcao:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.cfg-opcao-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.cfg-opcao-texto strong {
+  color: #e5e5e5;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.cfg-opcao-texto > span {
+  color: #888;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.cfg-switch {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  flex-shrink: 0;
+  width: 44px;
+  height: 25px;
+}
+
+.cfg-switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  margin: 0;
+  z-index: 2;
+}
+
+.cfg-switch-trilho {
+  display: block;
+  width: 44px;
+  height: 25px;
+  background: #454545;
+  border-radius: 20px;
+  position: relative;
+  transition: background 0.2s;
+}
+
+.cfg-switch-trilho::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 19px;
+  height: 19px;
+  background: #f5f5f5;
+  border-radius: 50%;
+  transition: transform 0.2s;
+}
+
+.cfg-switch input:checked + .cfg-switch-trilho {
+  background: #f97316;
+}
+
+.cfg-switch input:checked + .cfg-switch-trilho::after {
+  transform: translateX(19px);
+}
+
+.cfg-switch input:focus-visible + .cfg-switch-trilho {
+  outline: 2px solid #fb923c;
+  outline-offset: 3px;
+}
+
+.cfg-card-nota {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 24px;
+  padding: 14px 16px;
+  border: 1px solid #443325;
+  background: #241d18;
+  border-radius: 7px;
+  color: #f97316;
+}
+
+.cfg-card-nota svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.cfg-card-nota span {
+  color: #b7a99e;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.cfg-estabelecimento-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.cfg-estabelecimento-info > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 16px 0;
+  border-bottom: 1px solid #303030;
+}
+
+.cfg-estabelecimento-info > div:first-child {
+  padding-top: 0;
+}
+
+.cfg-estabelecimento-info > div:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.cfg-estabelecimento-info span {
+  color: #999;
+  font-size: 13px;
+}
+
+.cfg-estabelecimento-info strong {
+  color: #eee;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.cfg-estabelecimento-info .cfg-status-local {
+  color: #fb923c;
+}
+
+.cfg-privacidade-texto {
+  color: #aaa;
+  font-size: 13px;
+  line-height: 1.8;
+  margin: 0;
+}
+
+.cfg-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 28px;
+}
+
+.cfg-btn-salvar,
+.cfg-btn-restaurar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 13px 20px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.cfg-btn-salvar {
+  background: #f97316;
   color: #fff;
   border: none;
-  padding: 12px 24px;
-  border-radius: 6px;
-  font-weight: bold;
-  cursor: pointer;
+}
+
+.cfg-btn-salvar:hover:not(:disabled) {
+  background: #ea580c;
+}
+
+.cfg-btn-salvar:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.cfg-btn-restaurar {
+  background: transparent;
+  border: 1px solid #444;
+  color: #ddd;
+}
+
+.cfg-btn-restaurar:hover {
+  border-color: #f97316;
+  color: #f97316;
+}
+
+.cfg-mensagem-sucesso,
+.cfg-mensagem-erro {
+  padding: 14px 17px;
+  border-radius: 7px;
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 18px 0 0;
+}
+
+.cfg-mensagem-sucesso {
+  color: #a4e9c4;
+  background: #142c20;
+  border: 1px solid #276e4b;
+}
+
+.cfg-mensagem-erro {
+  color: #ffaaaa;
+  background: #301717;
+  border: 1px solid #803636;
+}
+
+.cfg-footer {
+  color: #666;
+  font-size: 12px;
+  margin-top: 42px;
+  padding-top: 18px;
+  border-top: 1px solid #292929;
+}
+
+@media (max-width: 700px) {
+  .cfg-page-header h1 {
+    font-size: 26px;
+  }
+
+  .cfg-card {
+    padding: 19px;
+  }
+
+  .cfg-card-header {
+    align-items: flex-start;
+  }
+
+  .cfg-opcao {
+    gap: 14px;
+  }
+
+  .cfg-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .cfg-btn-salvar,
+  .cfg-btn-restaurar {
+    width: 100%;
+  }
+}
+
+@media (max-width: 420px) {
+  .cfg-estabelecimento-info > div {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .cfg-estabelecimento-info strong {
+    text-align: left;
+  }
 }

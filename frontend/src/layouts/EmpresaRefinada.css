@@ -1,0 +1,572 @@
+
+.spm-shell {
+  --empresa-fundo: #101014;
+  --empresa-card: #1c1921;
+  --empresa-card-escuro: #17151b;
+  --empresa-campo: #121116;
+  --empresa-borda: #38313e;
+  --empresa-divisor: #29262f;
+  --empresa-texto: #f8f7fa;
+  --empresa-secundario: #aaa3b1;
+  --empresa-suave: #817a88;
+  --empresa-laranja: #ff7a00;
+  --empresa-laranja-claro: #ff8a21;
+}
+
+.spm-shell :is(.configuracoes-container, .estatisticas-container, .estabelecimento-container, .meus-eventos-container, .perfil-page-container, .visao-geral-container) {
+  width: 100%;
+  color: var(--empresa-texto);
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.spm-shell :is(.cfg-page-header h1, .est-page-header h1, .estabelecimento-intro h1, .me-page-header h1, .pl-page-header h1, .vg-page-title) {
+  color: #fff;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.8px;
+}
+
+.spm-shell :is(.cfg-page-header p, .est-page-header p, .estabelecimento-intro p, .me-page-header p, .pl-page-header p, .vg-greeting) {
+  color: var(--empresa-secundario);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.spm-shell :is(.cfg-page-header, .est-page-header, .me-page-header, .pl-page-header, .vg-page-header) {
+  margin-bottom: 32px;
+}
+
+.spm-shell :is(.cfg-card, .est-card, .est-panel, .me-empty-state, .me-evento-card, .pl-card, .pl-identidade-card, .vg-card, .vg-stat-card, .vg-empty-state) {
+  background: linear-gradient(180deg, var(--empresa-card), var(--empresa-card-escuro));
+  border: 1px solid var(--empresa-borda);
+  border-radius: 15px;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.13);
+}
+
+.spm-shell :is(.cfg-card, .est-panel, .pl-card, .vg-card) {
+  padding: 27px;
+}
+
+.spm-shell :is(.est-card, .me-evento-card, .vg-stat-card) {
+  transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+
+.spm-shell :is(.est-card, .me-evento-card, .vg-stat-card):hover {
+  transform: translateY(-2px);
+  border-color: #554251;
+  box-shadow: 0 17px 40px rgba(0, 0, 0, 0.2);
+}
+
+.spm-shell :is(.cfg-card-header h2, .est-panel-header h2, .me-form-header h2, .pl-card-header h2, .vg-card-header h3) {
+  color: #fff;
+  font-weight: 800;
+  letter-spacing: -0.25px;
+}
+
+.spm-shell :is(.cfg-card-header p, .est-panel-header p, .me-form-header p, .pl-card-header p, .vg-section-heading p) {
+  color: var(--empresa-secundario);
+  line-height: 1.65;
+}
+
+.spm-shell :is(.cfg-card-icon, .est-card-icon, .est-panel-icon, .est-empty-icon, .me-empty-icon, .pl-card-icone, .pl-campo-icone, .pl-seguranca-icone, .vg-card-icon, .vg-stat-icon, .vg-contato-icon) {
+  color: var(--empresa-laranja-claro);
+  background: rgba(255, 122, 0, 0.09);
+  border: 1px solid rgba(255, 122, 0, 0.13);
+  border-radius: 11px;
+}
+
+.spm-shell :is(.cfg-opcao, .cfg-estabelecimento-info > div, .est-evento-item, .est-resumo-item, .me-evento-detalhes, .vg-horario-item) {
+  border-color: var(--empresa-divisor);
+}
+
+.spm-shell :is(.cfg-opcao-texto strong, .cfg-estabelecimento-info strong, .est-evento-info h3, .est-resumo-item strong, .me-evento-titulo-area h3, .pl-campo-conteudo strong, .vg-endereco strong) {
+  color: #e9e4ed;
+}
+
+.spm-shell :is(.cfg-opcao-texto > span, .cfg-estabelecimento-info span, .est-resumo-item > span, .est-evento-info p, .me-evento-descricao, .me-evento-detalhes span, .pl-campo-conteudo > span, .vg-endereco p) {
+  color: var(--empresa-secundario);
+}
+
+.spm-shell :is(.cfg-footer, .est-footer, .pl-footer, .vg-footer-note) {
+  color: var(--empresa-suave);
+  border-color: var(--empresa-divisor);
+}
+
+.spm-shell :is(.cfg-card-nota, .est-info-banner, .est-resumo-nota, .me-alerta-local, .me-local-vinculado, .pl-info-nota) {
+  background: rgba(255, 122, 0, 0.065);
+  border: 1px solid rgba(255, 122, 0, 0.19);
+  border-radius: 9px;
+  color: var(--empresa-laranja-claro);
+}
+
+.spm-shell :is(.cfg-card-nota span, .est-info-banner p, .est-resumo-nota span, .pl-info-nota p) {
+  color: #b9a99d;
+  line-height: 1.7;
+}
+
+.spm-shell :is(.cfg-btn-salvar, .me-btn-criar, .me-btn-salvar, .estabelecimento-container .btn-salvar, .estabelecimento-container .btn-aplicar-horario, .estabelecimento-container .btn-buscar-mapa, .vg-primary-button) {
+  color: #171014;
+  background: linear-gradient(135deg, #ff9533, #e66e00);
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-weight: 800;
+  transition: transform 0.2s, filter 0.2s, box-shadow 0.2s;
+}
+
+.spm-shell :is(.cfg-btn-salvar, .me-btn-criar, .me-btn-salvar, .estabelecimento-container .btn-salvar, .estabelecimento-container .btn-aplicar-horario, .estabelecimento-container .btn-buscar-mapa, .vg-primary-button):hover:not(:disabled) {
+  color: #171014;
+  background: linear-gradient(135deg, #ffa447, #f57b0a);
+  transform: translateY(-1px);
+  box-shadow: 0 9px 26px rgba(255, 122, 0, 0.2);
+}
+
+.spm-shell :is(.cfg-btn-restaurar, .est-header-button, .me-btn-cancelar, .me-btn-editar, .me-btn-excluir, .pl-btn-sair, .vg-header-action) {
+  color: #d6d0db;
+  border-color: var(--empresa-borda);
+  border-radius: 9px;
+  background: var(--empresa-card);
+  transition: color 0.2s, background 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.spm-shell :is(.cfg-btn-restaurar, .est-header-button, .me-btn-cancelar, .me-btn-editar, .pl-btn-sair, .vg-header-action):hover {
+  color: #fff;
+  border-color: var(--empresa-laranja);
+  background: #27202a;
+}
+
+.spm-shell :is(.cfg-btn-salvar, .me-btn-criar, .me-btn-salvar):disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.spm-shell :is(.me-btn-excluir, .me-confirmar-sim):hover {
+  color: #ffb4b4;
+  border-color: #a74444;
+}
+
+.spm-shell :is(.cfg-btn-salvar, .cfg-btn-restaurar, .me-btn-criar, .me-btn-salvar, .me-btn-cancelar, .me-btn-editar, .me-btn-excluir, .pl-btn-sair, .vg-primary-button, .vg-header-action, .est-header-button, .estabelecimento-container button):focus-visible {
+  outline: 2px solid var(--empresa-laranja-claro);
+  outline-offset: 3px;
+}
+
+.spm-shell :is(.cfg-switch input:checked + .cfg-switch-trilho, .estabelecimento-container .horario-dia input[type="checkbox"]:checked, .me-status-dot, .vg-status-dot) {
+  background: var(--empresa-laranja);
+}
+
+.spm-shell .cfg-switch input:checked + .cfg-switch-trilho {
+  border-color: var(--empresa-laranja);
+}
+
+.spm-shell .cfg-card {
+  margin-bottom: 0;
+}
+
+.spm-shell .cfg-content {
+  gap: 20px;
+}
+
+.spm-shell .cfg-card-header {
+  margin-bottom: 25px;
+}
+
+.spm-shell .cfg-opcao {
+  padding-top: 19px;
+  padding-bottom: 19px;
+}
+
+.spm-shell .cfg-opcao-texto strong {
+  font-size: 14px;
+}
+
+.spm-shell .cfg-privacidade-texto {
+  color: var(--empresa-secundario);
+}
+
+.spm-shell .cfg-estabelecimento-info .cfg-status-local {
+  color: var(--empresa-laranja-claro);
+}
+
+.spm-shell .est-card-valor {
+  color: var(--empresa-laranja-claro);
+  font-weight: 800;
+  letter-spacing: -0.8px;
+}
+
+.spm-shell .est-card {
+  padding: 23px;
+}
+
+.spm-shell .est-evento-data {
+  background: rgba(255, 122, 0, 0.09);
+  border: 1px solid rgba(255, 122, 0, 0.13);
+  border-radius: 9px;
+}
+
+.spm-shell .est-evento-data strong,
+.spm-shell .est-empty-link,
+.spm-shell .est-evento-info > span {
+  color: var(--empresa-laranja-claro);
+}
+
+.spm-shell :is(.est-evento-status, .me-status-badge, .pl-seguranca-status, .vg-status-badge) {
+  background: rgba(255, 122, 0, 0.08);
+  border: 1px solid rgba(255, 122, 0, 0.25);
+  border-radius: 30px;
+  color: #ff9b3d;
+}
+
+.spm-shell .est-resumo-nota {
+  padding: 14px;
+}
+
+.spm-shell .est-panel-header {
+  margin-bottom: 26px;
+}
+
+.spm-shell .est-empty-state p {
+  color: var(--empresa-secundario);
+}
+
+.spm-shell .estabelecimento-container .estabelecimento-intro p {
+  margin-bottom: 24px;
+}
+
+.spm-shell .estabelecimento-container .status-badge {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 122, 0, 0.25);
+  border-radius: 30px;
+  background: rgba(255, 122, 0, 0.08);
+  color: #ff9b3d;
+  font-size: 12px;
+}
+
+.spm-shell .estabelecimento-container .dot-orange {
+  background: var(--empresa-laranja);
+}
+
+.spm-shell .estabelecimento-container .estabelecimento-form {
+  gap: 30px;
+}
+
+.spm-shell .estabelecimento-container :is(.secao-cabecalho h2, .mapa-section h2, .fotos-section h2) {
+  color: #fff;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -0.35px;
+}
+
+.spm-shell .estabelecimento-container :is(.secao-cabecalho p, .mapa-ajuda, .fotos-section p, .horario-observacao, .endereco-manual-ajuda, .nota-salvamento) {
+  color: var(--empresa-secundario);
+  line-height: 1.7;
+}
+
+.spm-shell .estabelecimento-container :is(.form-group > span, .form-group > label) {
+  color: #d2cbd7;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.spm-shell .estabelecimento-container :is(input:not([type="file"]), select, textarea),
+.spm-shell .me-form-group :is(input, select, textarea) {
+  min-height: 46px;
+  padding: 13px 14px;
+  border: 1px solid #403a47;
+  border-radius: 9px;
+  background: var(--empresa-campo);
+  color: #fff;
+  font-size: 14px;
+  font-family: inherit;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.spm-shell .estabelecimento-container :is(input:not([type="file"]), select, textarea):focus,
+.spm-shell .me-form-group :is(input, select, textarea):focus {
+  border-color: var(--empresa-laranja);
+  box-shadow: 0 0 0 3px rgba(255, 122, 0, 0.12);
+  outline: none;
+}
+
+.spm-shell .estabelecimento-container :is(input, textarea)::placeholder,
+.spm-shell .me-form-group :is(input, textarea)::placeholder {
+  color: #77717d;
+}
+
+.spm-shell .estabelecimento-container .horario-dia input[type="checkbox"] {
+  min-height: 19px;
+  padding: 0;
+  background: var(--empresa-campo);
+  border: 1px solid #655d6a;
+  border-radius: 5px;
+  box-shadow: none;
+}
+
+.spm-shell .estabelecimento-container .horario-dia input[type="checkbox"]:checked {
+  background: var(--empresa-laranja);
+  border-color: var(--empresa-laranja);
+}
+
+.spm-shell .estabelecimento-container :is(.horario-grupo, .horarios-lista, .endereco-manual, .resultados-endereco) {
+  border: 1px solid var(--empresa-borda);
+  border-radius: 12px;
+  background: linear-gradient(180deg, #1c1921, #17151b);
+}
+
+.spm-shell .estabelecimento-container .horario-linha {
+  border-color: var(--empresa-divisor);
+}
+
+.spm-shell .estabelecimento-container .horario-linha:hover {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.spm-shell .estabelecimento-container :is(.horario-grupo h3, .resultados-endereco h3) {
+  color: #e9e4ed;
+  font-weight: 800;
+}
+
+.spm-shell .estabelecimento-container .horario-status-fechado {
+  background: #25212a;
+  color: var(--empresa-secundario);
+}
+
+.spm-shell .estabelecimento-container .endereco-modos button {
+  background: var(--empresa-card);
+  color: var(--empresa-secundario);
+  border: 1px solid var(--empresa-borda);
+  border-radius: 9px;
+}
+
+.spm-shell .estabelecimento-container .endereco-modos button:hover,
+.spm-shell .estabelecimento-container .endereco-modos button.ativo {
+  border-color: var(--empresa-laranja);
+  background: rgba(255, 122, 0, 0.1);
+  color: var(--empresa-laranja-claro);
+}
+
+.spm-shell .estabelecimento-container .cep-busca button {
+  color: var(--empresa-laranja-claro);
+  border: 1px solid rgba(255, 122, 0, 0.4);
+  border-radius: 9px;
+  background: rgba(255, 122, 0, 0.1);
+}
+
+.spm-shell .estabelecimento-container .cep-busca button:hover {
+  background: rgba(255, 122, 0, 0.17);
+}
+
+.spm-shell .estabelecimento-container .resultados-endereco button {
+  background: #121116;
+  color: #d8d2dd;
+  border: 1px solid var(--empresa-borda);
+  border-radius: 9px;
+}
+
+.spm-shell .estabelecimento-container .resultados-endereco button:hover {
+  border-color: var(--empresa-laranja);
+  background: rgba(255, 122, 0, 0.08);
+}
+
+.spm-shell .estabelecimento-container .resultado-icone {
+  color: var(--empresa-laranja-claro);
+}
+
+.spm-shell .estabelecimento-container .mapa-estabelecimento {
+  border: 1px solid var(--empresa-borda);
+  border-radius: 12px;
+  background: #17151b;
+}
+
+.spm-shell .estabelecimento-container .foto-preview img {
+  border-color: var(--empresa-borda);
+}
+
+.spm-shell .estabelecimento-container .foto-preview button {
+  background: #1c1921;
+  border: 1px solid var(--empresa-borda);
+  color: #fff;
+}
+
+.spm-shell .estabelecimento-container .fotos-section input[type="file"] {
+  color: var(--empresa-secundario);
+}
+
+.spm-shell .estabelecimento-container .fotos-section input[type="file"]::file-selector-button {
+  margin-right: 12px;
+  padding: 11px 14px;
+  border: 1px solid var(--empresa-borda);
+  border-radius: 8px;
+  background: var(--empresa-card);
+  color: #fff;
+  cursor: pointer;
+}
+
+.spm-shell .meus-eventos-container :is(.me-lista-cabecalho, .me-form-actions) {
+  border-color: var(--empresa-divisor);
+}
+
+.spm-shell .me-evento-card {
+  padding: 25px;
+}
+
+.spm-shell .me-evento-detalhes svg,
+.spm-shell .me-voltar:hover {
+  color: var(--empresa-laranja-claro);
+}
+
+.spm-shell .me-evento-jogo {
+  background: rgba(255, 122, 0, 0.09);
+  color: var(--empresa-laranja-claro);
+  border-radius: 8px;
+}
+
+.spm-shell .me-evento-formato {
+  background: #25212a;
+  color: #d7d0dc;
+  border-radius: 8px;
+}
+
+.spm-shell .me-local-vinculado strong {
+  color: #e9e4ed;
+}
+
+.spm-shell .me-local-vinculado span {
+  color: var(--empresa-secundario);
+}
+
+.spm-shell .me-form-group > span {
+  color: #d2cbd7;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.spm-shell .me-empty-state {
+  padding: 56px 25px;
+}
+
+.spm-shell .me-empty-state p {
+  color: var(--empresa-secundario);
+}
+
+.spm-shell .me-confirmar-exclusao {
+  border-radius: 10px;
+}
+
+.spm-shell .me-confirmar-nao {
+  background: #302b35;
+}
+
+.spm-shell .perfil-page-container {
+  max-width: 1200px;
+}
+
+.spm-shell .pl-page-tag {
+  color: var(--empresa-laranja-claro);
+  letter-spacing: 1.8px;
+}
+
+.spm-shell .pl-identidade-card {
+  padding: 28px 32px;
+}
+
+.spm-shell .pl-avatar-grande {
+  border: 1px solid rgba(255, 122, 0, 0.25);
+  background: linear-gradient(135deg, #ff9533, #e66e00);
+  color: #171014;
+  box-shadow: 0 0 25px rgba(255, 122, 0, 0.12);
+}
+
+.spm-shell .pl-identidade-texto > span {
+  color: var(--empresa-laranja-claro);
+}
+
+.spm-shell .pl-identidade-texto h2 {
+  color: #fff;
+  font-weight: 800;
+}
+
+.spm-shell .pl-identidade-texto p {
+  color: var(--empresa-secundario);
+}
+
+.spm-shell :is(.pl-campo, .pl-seguranca-item) {
+  background: var(--empresa-campo);
+  border: 1px solid var(--empresa-borda);
+  border-radius: 10px;
+}
+
+.spm-shell .pl-seguranca-item p {
+  color: var(--empresa-secundario);
+}
+
+.spm-shell .vg-card,
+.spm-shell .vg-stat-card {
+  background: linear-gradient(180deg, var(--empresa-card), var(--empresa-card-escuro));
+}
+
+.spm-shell .vg-stat-number {
+  color: var(--empresa-laranja-claro);
+}
+
+.spm-shell .vg-section-heading,
+.spm-shell .vg-card-divider {
+  border-color: var(--empresa-divisor);
+}
+
+.spm-shell .vg-description {
+  color: #c5bfca;
+}
+
+.spm-shell .vg-category-tag {
+  background: #25212a;
+  border: 1px solid var(--empresa-borda);
+  border-radius: 8px;
+  color: #dcd6e1;
+}
+
+.spm-shell .vg-empty-state p,
+.spm-shell .vg-status-content p {
+  color: var(--empresa-secundario);
+}
+
+.spm-shell .vg-horario-item {
+  border-bottom-color: var(--empresa-divisor);
+}
+
+@media (max-width: 700px) {
+  .spm-shell :is(.cfg-page-header h1, .est-page-header h1, .estabelecimento-intro h1, .me-page-header h1, .pl-page-header h1, .vg-page-title) {
+    font-size: 27px;
+  }
+
+  .spm-shell :is(.cfg-card, .est-panel, .pl-card, .vg-card) {
+    padding: 20px;
+  }
+
+  .spm-shell .pl-identidade-card {
+    padding: 22px;
+  }
+
+  .spm-shell .estabelecimento-container .horario-grupo,
+  .spm-shell .estabelecimento-container .endereco-manual {
+    padding: 18px;
+  }
+
+  .spm-shell .me-evento-card {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 420px) {
+  .spm-shell :is(.cfg-card, .est-panel, .pl-card, .vg-card, .me-evento-card) {
+    padding: 17px;
+  }
+
+  .spm-shell .estabelecimento-container .horario-grupo {
+    padding: 16px;
+  }
+}

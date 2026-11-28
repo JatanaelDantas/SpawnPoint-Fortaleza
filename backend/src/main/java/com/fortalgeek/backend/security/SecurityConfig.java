@@ -1,7 +1,7 @@
+
 package com.fortalgeek.backend.security;
 
 import java.util.Arrays;
-
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -19,7 +19,6 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
-
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
@@ -34,27 +33,31 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-            .cors(cors -> cors.configurationSource(corsConfigurationSource())) 
-            .csrf(csrf -> csrf.disable())
-            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authorizeHttpRequests(auth -> auth
-                // ROTAS PÚBLICAS (Visitantes sem login)
-                .requestMatchers("/api/auth/login", "/api/auth/register", "/error").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/locais/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/eventos/**").permitAll()
-
-                // ROTAS PROTEGIDAS (Ações que exigem login/token)
-                .requestMatchers(HttpMethod.POST, "/api/locais/**").authenticated()
-                .requestMatchers(HttpMethod.PUT, "/api/locais/**").authenticated()
-                .requestMatchers(HttpMethod.DELETE, "/api/locais/**").authenticated()
-                .requestMatchers(HttpMethod.POST, "/api/eventos/**").authenticated()
-                .requestMatchers(HttpMethod.POST, "/api/favoritos/**").authenticated()
-                .requestMatchers(HttpMethod.DELETE, "/api/favoritos/**").authenticated()
-                .requestMatchers(HttpMethod.POST, "/api/avaliacoes/**").authenticated()
-
-                .anyRequest().authenticated()
-            )
-            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                .csrf(csrf -> csrf.disable())
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/api/auth/login", "/api/auth/register", "/error").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/locais/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/eventos", "/api/eventos/").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/eventos/me").hasRole("COMPANY")
+                        .requestMatchers(HttpMethod.GET, "/api/eventos/minhas-inscricoes").hasRole("USER")
+                        .requestMatchers(HttpMethod.POST, "/api/eventos/*/inscricoes").hasRole("USER")
+                        .requestMatchers(HttpMethod.DELETE, "/api/eventos/*/inscricoes/me").hasRole("USER")
+                        .requestMatchers(HttpMethod.POST, "/api/eventos", "/api/eventos/").hasRole("COMPANY")
+                        .requestMatchers(HttpMethod.PUT, "/api/eventos/**").hasRole("COMPANY")
+                        .requestMatchers(HttpMethod.DELETE, "/api/eventos/**").hasRole("COMPANY")
+                        .requestMatchers(HttpMethod.GET, "/api/estabelecimentos").permitAll()
+                        .requestMatchers("/api/estabelecimentos/**").hasRole("COMPANY")
+                        .requestMatchers(HttpMethod.POST, "/api/estabelecimentos").hasRole("COMPANY")
+                        .requestMatchers(HttpMethod.POST, "/api/locais/**").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/api/locais/**").authenticated()
+                        .requestMatchers(HttpMethod.DELETE, "/api/locais/**").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/favoritos/**").authenticated()
+                        .requestMatchers(HttpMethod.DELETE, "/api/favoritos/**").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/avaliacoes/**").authenticated()
+                        .anyRequest().authenticated())
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
@@ -62,10 +65,10 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.asList("http://localhost:5173"));
+        configuration.setAllowedOrigins(Arrays.asList("http://localhost:5173","http://192.168.0.8:5173"));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("*"));
-        
+
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;

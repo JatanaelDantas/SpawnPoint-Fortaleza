@@ -1,14 +1,19 @@
-
 import React, {
   createContext,
   useContext,
   useState,
-  useCallback
+  useCallback,
+  useEffect
 } from 'react';
+import { buscarMinhaConta } from '../services/conta';
 
 const AuthContext = createContext(null);
 
 const STORAGE_USER = 'spawnpoint_user';
+
+function tipoFromStorage(usuario) {
+  return localStorage.getItem('tipoUsuario') || usuario?.tipo || null;
+}
 
 function carregarUsuario() {
   try {
@@ -24,7 +29,10 @@ function carregarUsuario() {
       const usuario = JSON.parse(salvo);
 
       if (usuario && typeof usuario === 'object') {
-        return usuario;
+        return {
+          ...usuario,
+          tipo: tipoFromStorage(usuario)
+        };
       }
     }
 
@@ -44,9 +52,71 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(carregarUsuario);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
 
+  useEffect(() => {
+    if (!user || !localStorage.getItem('token')) return;
+
+    let ativo = true;
+
+    buscarMinhaConta()
+      .then((perfil) => {
+        if (!ativo) return;
+
+        setUser((anterior) => {
+          if (!anterior) return null;
+
+          const completo = {
+            ...anterior,
+            ...perfil
+          };
+
+          localStorage.setItem(
+            STORAGE_USER,
+            JSON.stringify(completo)
+          );
+
+          if (completo.tipo) {
+            localStorage.setItem('tipoUsuario', completo.tipo);
+          }
+
+          return completo;
+        });
+      })
+      .catch((erro) => {
+        if (!ativo || (erro.status !== 401 && erro.status !== 403)) return;
+
+        localStorage.removeItem('token');
+        localStorage.removeItem('tipoUsuario');
+        localStorage.removeItem(STORAGE_USER);
+
+        setUser(null);
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, [user?.email, user?.tipo]);
+
   const isAuthenticated = Boolean(
     user && localStorage.getItem('token')
   );
+
+  useEffect(() => {
+    if (
+      isAuthenticated &&
+      user?.tipo === 'COMPANY' &&
+      window.location.pathname === '/'
+    ) {
+      window.location.replace('/lojista');
+    }
+
+    if (
+      isAuthenticated &&
+      user?.tipo === 'ADMIN' &&
+      window.location.pathname === '/'
+    ) {
+      window.location.replace('/admin');
+    }
+  }, [isAuthenticated, user?.tipo]);
 
   const login = useCallback((userData, tokenRecebido) => {
     if (tokenRecebido) {
