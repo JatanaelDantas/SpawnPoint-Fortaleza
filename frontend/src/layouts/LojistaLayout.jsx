@@ -1,72 +1,137 @@
-import React from 'react';
-import { Link, useLocation, Outlet } from 'react-router-dom';
-import './LojistaLayout.css';
 
-const LojistaLayout = () => {
+import React from 'react';
+import { Link, Outlet, useLocation } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { useEstabelecimentoPreview } from '../utils/estabelecimentoPreview';
+import './LojistaLayout.css';
+import './EmpresaRefinada.css';
+
+export default function LojistaLayout() {
   const location = useLocation();
-  const isActive = (path) => location.pathname === path ? 'active' : '';
+  const { user } = useAuth();
+  const estabelecimento = useEstabelecimentoPreview();
+
+  const nomeLoja = [
+    user?.nomeFantasia,
+    user?.nome_fantasia,
+    estabelecimento?.nome
+  ].find(
+    (valor) => typeof valor === 'string' && valor.trim()
+  )?.trim() || '';
+
+  const iniciais = nomeLoja
+    ? Array.from(nomeLoja)
+        .slice(0, 2)
+        .join('')
+        .toLocaleUpperCase('pt-BR')
+    : '🏪';
+
+  const dashboardAtivo = [
+    '/lojista',
+    '/lojista/visao-geral'
+  ].includes(location.pathname);
+
+  const estaAtivo = (caminho) =>
+    location.pathname === caminho ||
+    location.pathname.startsWith(`${caminho}/`);
 
   return (
-    <div className="lojista-container">
-      <header className="lojista-header">
-        <div className="logo-container">
-          <span className="logo-icon">🎮</span>
-          <div className="logo-text">
+    <div className="spm-shell spm-dashboard-shell">
+      <header className="spm-header">
+        <Link to="/lojista/visao-geral" className="spm-brand">
+          <span className="spm-brand-symbol">S</span>
+          <span className="spm-brand-names">
             <strong>SPAWNPOINT</strong>
-            <span>FORTALEZA</span>
-          </div>
-        </div>
-        
-        <nav className="top-nav">
-          <Link to="/lojista/visao-geral" className={isActive('/lojista/visao-geral') || isActive('/lojista') ? 'active' : ''}>DASHBOARD</Link>
-          <Link to="/lojista/meu-estabelecimento" className={isActive('/lojista/meu-estabelecimento')}>MEU LOCAL</Link>
-          <Link to="/lojista/meus-eventos" className={isActive('/lojista/meus-eventos')}>EVENTOS</Link>
-          <Link to="/lojista/comunidade" className={isActive('/lojista/comunidade')}>COMUNIDADE</Link>
+            <small>FORTALEZA</small>
+          </span>
+        </Link>
+
+        <nav className="spm-top-nav" aria-label="Navegação principal">
+          <Link
+            to="/lojista/visao-geral"
+            className={`spm-nav-link ${dashboardAtivo ? 'is-active' : ''}`}
+            aria-current={dashboardAtivo ? 'page' : undefined}
+          >
+            DASHBOARD
+          </Link>
+
+          <Link
+            to="/lojista/meu-estabelecimento"
+            className={`spm-nav-link ${estaAtivo('/lojista/meu-estabelecimento') ? 'is-active' : ''}`}
+            aria-current={estaAtivo('/lojista/meu-estabelecimento') ? 'page' : undefined}
+          >
+            MEU LOCAL
+          </Link>
+
+          <Link
+            to="/lojista/meus-eventos"
+            className={`spm-nav-link ${estaAtivo('/lojista/meus-eventos') ? 'is-active' : ''}`}
+            aria-current={estaAtivo('/lojista/meus-eventos') ? 'page' : undefined}
+          >
+            EVENTOS
+          </Link>
         </nav>
-        
-        <div className="header-actions">
-          <div className="radar-status">
-            <span className="dot"></span> RADAR ATIVO
-          </div>
-          <div className="user-avatar">
-            <div className="avatar-circle">KW</div>
-            <div className="avatar-circle dark">K</div>
-          </div>
+
+        <div className="spm-header-actions">
+          <Link
+            to="/lojista/perfil"
+            className="spm-avatar-link"
+            title={nomeLoja || 'Perfil do lojista'}
+            aria-label="Abrir perfil do lojista"
+          >
+            <span className="spm-avatar">{iniciais}</span>
+          </Link>
         </div>
       </header>
 
-      <div className="lojista-body">
-        <aside className="lojista-sidebar">
-          <h3 className="sidebar-title">ÁREA DO LOJISTA</h3>
-          <nav className="side-nav">
-            <Link to="/lojista/visao-geral" className={isActive('/lojista/visao-geral') || isActive('/lojista') ? 'active' : ''}>
+      <div className="spm-body">
+        <aside className="spm-sidebar">
+          <span className="spm-sidebar-label">ÁREA DO LOJISTA</span>
+
+          <nav className="spm-side-nav" aria-label="Painel do lojista">
+            <Link
+              to="/lojista/visao-geral"
+              className={`spm-side-link ${dashboardAtivo ? 'is-active' : ''}`}
+              aria-current={dashboardAtivo ? 'page' : undefined}
+            >
               Visão geral
             </Link>
-            <Link to="/lojista/meu-estabelecimento" className={isActive('/lojista/meu-estabelecimento')}>
+
+            <Link
+              to="/lojista/meu-estabelecimento"
+              className={`spm-side-link ${estaAtivo('/lojista/meu-estabelecimento') ? 'is-active' : ''}`}
+              aria-current={estaAtivo('/lojista/meu-estabelecimento') ? 'page' : undefined}
+            >
               Meu estabelecimento
             </Link>
-            <Link to="/lojista/meus-eventos" className={isActive('/lojista/meus-eventos')}>
+
+            <Link
+              to="/lojista/meus-eventos"
+              className={`spm-side-link ${estaAtivo('/lojista/meus-eventos') ? 'is-active' : ''}`}
+              aria-current={estaAtivo('/lojista/meus-eventos') ? 'page' : undefined}
+            >
               Meus eventos
             </Link>
-            <Link to="/lojista/comunidade" className={isActive('/lojista/comunidade')}>
-              Comunidade
-            </Link>
-            <Link to="/lojista/estatisticas" className={isActive('/lojista/estatisticas')}>
-              Estatísticas
-            </Link>
-            <Link to="/lojista/configuracoes" className={isActive('/lojista/configuracoes')}>
+
+            <Link
+              to="/lojista/configuracoes"
+              className={`spm-side-link ${estaAtivo('/lojista/configuracoes') ? 'is-active' : ''}`}
+              aria-current={estaAtivo('/lojista/configuracoes') ? 'page' : undefined}
+            >
               Configurações
             </Link>
           </nav>
-          <button className="btn-map">Ver mapa público</button>
+
+          <Link to="/mapa" className="spm-map-link">
+            Ver mapa público
+            <span aria-hidden="true">↗</span>
+          </Link>
         </aside>
 
-        <main className="lojista-content">
+        <main className="spm-main">
           <Outlet />
         </main>
       </div>
     </div>
   );
-};
-
-export default LojistaLayout;
+}

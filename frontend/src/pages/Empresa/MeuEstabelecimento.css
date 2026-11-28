@@ -1,100 +1,644 @@
-.estabelecimento-container h1 {
-  font-size: 28px;
-  margin-bottom: 10px;
+
+.estabelecimento-container {
+  color: #f5f5f5;
+  max-width: 1050px;
 }
 
-.status-badge {
-  color: #f97316;
-  font-size: 14px;
-  margin-bottom: 2rem;
+.estabelecimento-intro h1 {
+  font-size: 30px;
+  margin: 0 0 8px;
+}
+
+.estabelecimento-intro p {
+  color: #999;
+  margin: 0 0 22px;
+}
+
+.estabelecimento-form {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+
+.estabelecimento-container .status-badge {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
+  margin-bottom: 26px;
+  color: #fb923c;
+  font-size: 14px;
 }
 
-.dot-orange {
-  width: 8px; height: 8px;
-  background-color: #f97316;
+.estabelecimento-container .dot-orange {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
+  background: #fb923c;
 }
 
-.form-grid {
+.estabelecimento-container .form-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.5rem;
-  margin-bottom: 1.5rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
 }
 
-.form-group {
+.estabelecimento-container .coluna-inteira {
+  grid-column: 1 / -1;
+}
+
+.estabelecimento-container .form-group {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
 }
 
-.form-group label {
-  color: #aaa;
+.estabelecimento-container .form-group > span,
+.estabelecimento-container .form-group > label {
+  color: #bdbdbd;
   font-size: 14px;
 }
 
-.form-group input, .form-group select {
-  background-color: #0a0a0a;
-  border: 1px solid #333;
+.estabelecimento-container input:not([type="file"]),
+.estabelecimento-container textarea,
+.estabelecimento-container select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  background: #0b0b0b;
+  border: 1px solid #373737;
+  border-radius: 7px;
+  padding: 12px 14px;
   color: #fff;
-  padding: 12px;
-  border-radius: 6px;
-  font-size: 14px;
+  font: inherit;
   outline: none;
 }
 
-.form-group input:focus, .form-group select:focus {
-  border-color: #f97316;
+.estabelecimento-container textarea {
+  resize: vertical;
+  min-height: 90px;
 }
 
-.fotos-section {
-  margin-bottom: 2rem;
+.estabelecimento-container input:focus,
+.estabelecimento-container textarea:focus,
+.estabelecimento-container select:focus {
+  border-color: #a633f5;
 }
 
-.fotos-section label {
-  display: block;
-  color: #aaa;
+.estabelecimento-container input::placeholder,
+.estabelecimento-container textarea::placeholder {
+  color: #747474;
+}
+
+.estabelecimento-container input[type="time"] {
+  color-scheme: dark;
+}
+
+.estabelecimento-container .form-group small,
+.estabelecimento-container .fotos-section small {
+  color: #888;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.estabelecimento-container .secao-cabecalho {
+  margin-bottom: 20px;
+}
+
+.estabelecimento-container .secao-cabecalho h2 {
+  font-size: 21px;
+  margin: 0 0 8px;
+  color: #fff;
+}
+
+.estabelecimento-container .secao-cabecalho p {
+  margin: 0;
+  color: #999;
   font-size: 14px;
-  margin-bottom: 8px;
+  line-height: 1.6;
 }
 
-.mapa-section {
-  margin-bottom: 2rem;
+.estabelecimento-container .horarios-section,
+.estabelecimento-container .endereco-section {
+  display: flex;
+  flex-direction: column;
 }
 
-.mapa-section label {
-  display: block;
-  font-size: 16px;
-  font-weight: bold;
-  margin-bottom: 1rem;
+.estabelecimento-container .horario-grupo {
+  padding: 22px;
+  border: 1px solid #333;
+  border-radius: 10px;
+  background: #171717;
+  margin-bottom: 18px;
 }
 
-.mapa-placeholder {
-  width: 100%;
-  height: 300px;
-  background-color: #2a2a2a;
-  border: 2px dashed #444;
-  border-radius: 8px;
+.estabelecimento-container .horario-grupo h3 {
+  margin: 0 0 20px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #e5e5e5;
+}
+
+.estabelecimento-container .horario-grupo-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.estabelecimento-container .btn-aplicar-horario {
+  margin-top: 18px;
+  background: #a633f5;
+  border: none;
+  color: #fff;
+  padding: 12px 18px;
+  border-radius: 7px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.estabelecimento-container .btn-aplicar-horario:hover {
+  background: #922be0;
+}
+
+.estabelecimento-container .horarios-lista {
+  border: 1px solid #333;
+  border-radius: 10px;
+  background: #151515;
+  overflow: hidden;
+}
+
+.estabelecimento-container .horario-linha {
   display: flex;
   align-items: center;
-  justify-content: center;
-  color: #666;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 16px 20px;
+  border-bottom: 1px solid #2b2b2b;
+  min-height: 78px;
+  box-sizing: border-box;
 }
 
-.btn-salvar {
-  background-color: #f97316;
+.estabelecimento-container .horario-linha:last-child {
+  border-bottom: none;
+}
+
+.estabelecimento-container .horario-linha:hover {
+  background: #1b1b1b;
+}
+
+.estabelecimento-container .horario-dia {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  min-width: 155px;
+  cursor: pointer;
+}
+
+.estabelecimento-container .horario-dia input[type="checkbox"] {
+  appearance: none;
+  width: 19px;
+  height: 19px;
+  min-width: 19px;
+  padding: 0;
+  margin: 0;
+  border: 1px solid #666;
+  border-radius: 5px;
+  background: #0b0b0b;
+  cursor: pointer;
+  position: relative;
+}
+
+.estabelecimento-container .horario-dia input[type="checkbox"]:checked {
+  background: #a633f5;
+  border-color: #a633f5;
+}
+
+.estabelecimento-container .horario-dia input[type="checkbox"]:checked::after {
+  content: "✓";
+  position: absolute;
+  top: 0;
+  left: 4px;
+  font-size: 13px;
   color: #fff;
-  border: none;
-  padding: 14px 24px;
+  font-weight: 800;
+}
+
+.estabelecimento-container .horario-campos {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+  justify-content: flex-end;
+}
+
+.estabelecimento-container .horario-campos label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 155px;
+  width: 100%;
+}
+
+.estabelecimento-container .horario-campos label span {
+  color: #888;
+  font-size: 11px;
+}
+
+.estabelecimento-container .horario-campos input {
+  padding: 10px 12px;
+}
+
+.estabelecimento-container .horario-separador {
+  color: #777;
+  font-size: 13px;
+  margin-top: 18px;
+}
+
+.estabelecimento-container .horario-fechado {
+  opacity: 0.65;
+}
+
+.estabelecimento-container .horario-status-fechado {
+  font-size: 13px;
+  color: #888;
+  padding: 8px 14px;
+  background: #252525;
   border-radius: 6px;
-  font-weight: bold;
+}
+
+.estabelecimento-container .horario-observacao {
+  color: #888;
+  font-size: 12px;
+  margin: 12px 0 0;
+  line-height: 1.5;
+}
+
+.estabelecimento-container .endereco-modos {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+
+.estabelecimento-container .endereco-modos button {
+  border: 1px solid #3a3a3a;
+  background: #181818;
+  color: #aaa;
+  border-radius: 7px;
+  padding: 12px 20px;
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
   transition: 0.2s;
 }
 
-.btn-salvar:hover {
-  background-color: #ea580c;
+.estabelecimento-container .endereco-modos button:hover {
+  color: #fff;
+  border-color: #a633f5;
+}
+
+.estabelecimento-container .endereco-modos button.ativo {
+  background: #281338;
+  color: #d8a2ff;
+  border-color: #a633f5;
+}
+
+.estabelecimento-container .endereco-busca {
+  display: flex;
+  gap: 12px;
+}
+
+.estabelecimento-container .endereco-busca input {
+  flex: 1;
+}
+
+.estabelecimento-container .btn-buscar-mapa {
+  flex-shrink: 0;
+  padding: 12px 22px;
+  min-height: 45px;
+  background: #a633f5;
+  border: none;
+  border-radius: 6px;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.estabelecimento-container .btn-buscar-mapa:hover {
+  background: #922be0;
+}
+
+.estabelecimento-container .btn-buscar-mapa:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.estabelecimento-container .endereco-manual {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px;
+  border: 1px solid #333;
+  border-radius: 10px;
+  background: #151515;
+}
+
+.estabelecimento-container .cep-busca {
+  display: flex;
+  gap: 10px;
+}
+
+.estabelecimento-container .cep-busca input {
+  flex: 1;
+}
+
+.estabelecimento-container .cep-busca button {
+  border: 1px solid #a633f5;
+  border-radius: 6px;
+  background: #281338;
+  color: #d8a2ff;
+  padding: 0 14px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.estabelecimento-container .cep-busca button:hover {
+  background: #39204d;
+}
+
+.estabelecimento-container .cep-busca button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.estabelecimento-container .buscar-manual {
+  align-self: flex-start;
+}
+
+.estabelecimento-container .endereco-manual-ajuda {
+  color: #999;
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.estabelecimento-container .resultados-endereco {
+  margin-top: 18px;
+  padding: 18px;
+  border: 1px solid #393939;
+  background: #151515;
+  border-radius: 9px;
+}
+
+.estabelecimento-container .resultados-endereco h3 {
+  margin: 0 0 14px;
+  font-size: 14px;
+  color: #fff;
+}
+
+.estabelecimento-container .resultados-endereco button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px;
+  background: transparent;
+  border: 1px solid #333;
+  border-radius: 7px;
+  color: #ccc;
+  text-align: left;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1.5;
+  margin-bottom: 8px;
+}
+
+.estabelecimento-container .resultados-endereco button:last-child {
+  margin-bottom: 0;
+}
+
+.estabelecimento-container .resultados-endereco button:hover {
+  border-color: #a633f5;
+  background: #24152e;
+}
+
+.estabelecimento-container .resultado-icone {
+  font-size: 23px;
+  color: #b44cff;
+  flex-shrink: 0;
+}
+
+.estabelecimento-container .fotos-section h2,
+.estabelecimento-container .mapa-section h2 {
+  margin: 0 0 10px;
+  font-size: 19px;
+}
+
+.estabelecimento-container .fotos-section p,
+.estabelecimento-container .mapa-ajuda {
+  color: #aaa;
+  font-size: 14px;
+  margin: 0 0 14px;
+  line-height: 1.6;
+}
+
+.estabelecimento-container .fotos-section input[type="file"] {
+  display: block;
+  color: #ddd;
+  margin: 10px 0;
+  max-width: 100%;
+}
+
+.estabelecimento-container .fotos-grid {
+  margin: 15px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.estabelecimento-container .foto-preview {
+  position: relative;
+  width: 110px;
+  height: 110px;
+}
+
+.estabelecimento-container .foto-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid #444;
+}
+
+.estabelecimento-container .foto-preview button {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 27px;
+  height: 27px;
+  border: none;
+  border-radius: 50%;
+  background: #181818;
+  color: white;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.estabelecimento-container .mapa-estabelecimento {
+  height: 350px;
+  overflow: hidden;
+  border: 1px solid #333;
+  border-radius: 9px;
+  background: #202020;
+}
+
+.estabelecimento-container .mapa-estabelecimento .leaflet-container {
+  height: 100%;
+  width: 100%;
+  cursor: crosshair;
+}
+
+.estabelecimento-container .local-encontrado {
+  color: #69d49e;
+  font-size: 14px;
+  margin-bottom: 12px;
+  line-height: 1.6;
+}
+
+.estabelecimento-container .mapa-legenda {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: #888;
+}
+
+.estabelecimento-container .mapa-legenda .confirmado {
+  color: #69d49e;
+}
+
+.estabelecimento-container .mensagem-erro {
+  padding: 12px;
+  border: 1px solid #8f3131;
+  color: #ff9999;
+  background: #311515;
+  border-radius: 6px;
+  line-height: 1.6;
+}
+
+.estabelecimento-container .mensagem-sucesso {
+  padding: 12px;
+  border: 1px solid #276e4b;
+  color: #a4e9c4;
+  background: #142c20;
+  border-radius: 6px;
+  line-height: 1.6;
+}
+
+.estabelecimento-container .btn-salvar {
+  align-self: flex-start;
+  padding: 14px 26px;
+  border: none;
+  border-radius: 6px;
+  color: white;
+  background: #f97316;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.estabelecimento-container .btn-salvar:hover {
+  background: #e8620c;
+}
+
+.estabelecimento-container .nota-salvamento {
+  margin: -15px 0 0;
+  font-size: 12px;
+  color: #888;
+  line-height: 1.6;
+}
+
+@media (max-width: 900px) {
+  .estabelecimento-container .horario-grupo-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .estabelecimento-container .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .estabelecimento-container .coluna-inteira {
+    grid-column: auto;
+  }
+
+  .estabelecimento-container .endereco-busca {
+    flex-direction: column;
+  }
+
+  .estabelecimento-container .btn-buscar-mapa {
+    min-height: 44px;
+  }
+
+  .estabelecimento-container .horario-linha {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .estabelecimento-container .horario-campos {
+    justify-content: flex-start;
+  }
+
+  .estabelecimento-container .horario-campos label {
+    max-width: none;
+  }
+
+  .estabelecimento-container .horario-status-fechado {
+    align-self: flex-start;
+  }
+
+  .estabelecimento-container .endereco-manual {
+    padding: 16px;
+  }
+
+  .estabelecimento-container .mapa-estabelecimento {
+    height: 290px;
+  }
+
+  .estabelecimento-container .mapa-legenda {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 420px) {
+  .estabelecimento-container .horario-grupo-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .estabelecimento-container .horario-grupo {
+    padding: 16px;
+  }
+
+  .estabelecimento-container .cep-busca {
+    flex-direction: column;
+  }
+
+  .estabelecimento-container .cep-busca button {
+    min-height: 42px;
+  }
+
+  .estabelecimento-container .endereco-modos button {
+    flex: 1;
+  }
 }
