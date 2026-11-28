@@ -1,3 +1,4 @@
+
 package com.fortalgeek.backend.service;
 
 import java.time.LocalDateTime;
@@ -197,6 +198,8 @@ public class EventoService {
         evento.setTitulo(jogo);
         evento.setDescricao("");
         evento.setLocal(estabelecimento.getNome());
+        evento.setLatitude(estabelecimento.getLat());
+        evento.setLongitude(estabelecimento.getLng());
         evento.setDataHora(request.dataHora());
         evento.setFormato(formato);
         evento.setVagas(vagas);

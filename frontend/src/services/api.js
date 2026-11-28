@@ -5,6 +5,7 @@ const API_URL = (
 
 const AUTH_URL = `${API_URL}/api/auth`;
 const ONBOARDING_URL = `${API_URL}/api/onboarding`;
+const API_BASE_URL = `${API_URL}/api`;
 
 async function tratarResposta(res) {
   if (res.ok) {
@@ -96,6 +97,28 @@ export const concluirOnboarding = async (dados) => {
       Authorization: `Bearer ${token}`
     },
     body: JSON.stringify(dados)
+  });
+
+  return tratarResposta(res);
+};
+
+export const listarLocais = async () => {
+  const res = await fetch(`${API_BASE_URL}/locais`, {
+    method: 'GET',
+    headers: {
+      'Content-Type': 'application/json'
+    }
+  });
+
+  return tratarResposta(res);
+};
+
+export const listarEventos = async () => {
+  const res = await fetch(`${API_BASE_URL}/eventos`, {
+    method: 'GET',
+    headers: {
+      'Content-Type': 'application/json'
+    }
   });
 
   return tratarResposta(res);
