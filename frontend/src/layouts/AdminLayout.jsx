@@ -1,39 +1,51 @@
-import { Outlet, Link, useNavigate } from 'react-router-dom';
+import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import './AdminLayout.css';
 
 export default function AdminLayout() {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleLogout = () => {
-    // Remove o token de autenticação
     localStorage.removeItem('token');
-    // Redireciona de volta para a tela de login
     navigate('/login');
   };
 
+  const isLinkActive = (path) =>
+    location.pathname === path ? 'nav-link active' : 'nav-link';
+
   return (
     <div className="admin-container">
-      
       <aside className="admin-sidebar">
         <div className="sidebar-logo">
           <strong>SPAWNPOINT</strong>
           <span>ADMIN</span>
         </div>
-        
+
         <nav className="sidebar-nav">
-          <Link to="/admin" className="nav-link">Dashboard</Link>
-          <Link to="/admin/companies" className="nav-link">Lojas e Eventos</Link>
-          <Link to="/admin/players" className="nav-link">Jogadores</Link>
+          <Link to="/admin" className={isLinkActive('/admin')}>
+            Dashboard
+          </Link>
+          <Link
+            to="/admin/companies"
+            className={isLinkActive('/admin/companies')}
+          >
+            Lojas e Eventos
+          </Link>
+          <Link
+            to="/admin/players"
+            className={isLinkActive('/admin/players')}
+          >
+            Jogadores
+          </Link>
         </nav>
-        
+
         <button onClick={handleLogout} className="btn-logout">
           Sair do Painel
         </button>
       </aside>
 
-      
       <main className="admin-content">
-        <Outlet /> 
+        <Outlet />
       </main>
     </div>
   );
