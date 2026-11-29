@@ -5,6 +5,7 @@ import { login as autenticar, buscarStatusOnboarding } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import Toast from '../components/Toast';
 import './AuthLogin.css';
+import './RecuperacaoSenha.css';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -106,10 +107,12 @@ export default function Login() {
       <main className="sp-login-main">
         <section className="sp-login-intro">
           <span className="sp-login-tag">SEU UNIVERSO GEEK</span>
+
           <h1>
             Sua próxima aventura
             <span> começa aqui.</span>
           </h1>
+
           <p>
             Descubra eventos, encontre lugares incríveis e faça
             parte da comunidade geek de Fortaleza.
@@ -133,6 +136,7 @@ export default function Login() {
             <Link to="/login" className="active" aria-current="page">
               Entrar
             </Link>
+
             <Link to="/register">
               Criar conta
             </Link>
@@ -141,6 +145,7 @@ export default function Login() {
           <form onSubmit={handleLogin}>
             <div className="sp-login-field">
               <label htmlFor="login-email">E-mail</label>
+
               <input
                 id="login-email"
                 type="email"
@@ -154,6 +159,7 @@ export default function Login() {
 
             <div className="sp-login-field">
               <label htmlFor="login-password">Senha</label>
+
               <div className="sp-login-password">
                 <input
                   id="login-password"
@@ -164,6 +170,7 @@ export default function Login() {
                   onChange={(e) => setSenha(e.target.value)}
                   required
                 />
+
                 <button
                   type="button"
                   onClick={() => setMostrarSenha(!mostrarSenha)}
@@ -172,6 +179,15 @@ export default function Login() {
                   {mostrarSenha ? 'Ocultar' : 'Mostrar'}
                 </button>
               </div>
+            </div>
+
+            <div className="sp-recuperacao-link-row">
+              <Link
+                to="/esqueci-senha"
+                className="sp-recuperacao-link"
+              >
+                Esqueceu sua senha?
+              </Link>
             </div>
 
             <button

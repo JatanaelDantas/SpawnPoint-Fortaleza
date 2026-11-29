@@ -1,8 +1,9 @@
+
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { buscarMinhaConta, alterarMinhaSenha } from '../../services/conta';
 import './PerfilLojista.css';
-import { buscarMinhaConta } from '../../services/conta';
 
 function obterCampo(usuario, campos) {
   for (const campo of campos) {
@@ -135,8 +136,20 @@ function CampoCadastral({ titulo, valor, icone }) {
 export default function PerfilLojista() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+
   const [perfil, setPerfil] = useState(user || null);
   const [erroPerfil, setErroPerfil] = useState('');
+
+  const [formularioAberto, setFormularioAberto] = useState(false);
+  const [senhas, setSenhas] = useState({
+    senhaAtual: '',
+    novaSenha: '',
+    confirmarSenha: ''
+  });
+
+  const [salvandoSenha, setSalvandoSenha] = useState(false);
+  const [erroSenha, setErroSenha] = useState('');
+  const [sucessoSenha, setSucessoSenha] = useState('');
 
   useEffect(() => {
     let ativo = true;
@@ -194,6 +207,86 @@ export default function PerfilLojista() {
   const sairDaConta = () => {
     logout();
     navigate('/login', { replace: true });
+  };
+
+  const limparCamposSenha = () => {
+    setSenhas({
+      senhaAtual: '',
+      novaSenha: '',
+      confirmarSenha: ''
+    });
+  };
+
+  const alternarFormularioSenha = () => {
+    if (salvandoSenha) return;
+
+    setFormularioAberto((anterior) => !anterior);
+    limparCamposSenha();
+    setErroSenha('');
+    setSucessoSenha('');
+  };
+
+  const atualizarCampoSenha = (campo, valor) => {
+    setSenhas((anteriores) => ({
+      ...anteriores,
+      [campo]: valor
+    }));
+
+    setErroSenha('');
+    setSucessoSenha('');
+  };
+
+  const salvarNovaSenha = async (evento) => {
+    evento.preventDefault();
+
+    if (salvandoSenha) return;
+
+    setErroSenha('');
+    setSucessoSenha('');
+
+    if (
+      !senhas.senhaAtual ||
+      !senhas.novaSenha ||
+      !senhas.confirmarSenha
+    ) {
+      setErroSenha('Preencha todos os campos de senha.');
+      return;
+    }
+
+    if (senhas.novaSenha.length < 8) {
+      setErroSenha(
+        'A nova senha deve conter pelo menos 8 caracteres.'
+      );
+      return;
+    }
+
+    if (senhas.novaSenha !== senhas.confirmarSenha) {
+      setErroSenha('A confirmação da nova senha não confere.');
+      return;
+    }
+
+    if (senhas.novaSenha === senhas.senhaAtual) {
+      setErroSenha(
+        'A nova senha deve ser diferente da senha atual.'
+      );
+      return;
+    }
+
+    setSalvandoSenha(true);
+
+    try {
+      await alterarMinhaSenha(senhas);
+
+      limparCamposSenha();
+      setFormularioAberto(false);
+      setSucessoSenha('Sua senha foi alterada com sucesso.');
+    } catch (erro) {
+      setErroSenha(
+        erro.message || 'Não foi possível alterar a senha.'
+      );
+    } finally {
+      setSalvandoSenha(false);
+    }
   };
 
   return (
@@ -313,18 +406,157 @@ export default function PerfilLojista() {
             </p>
           </div>
 
-          <span className="pl-seguranca-status">
-            Protegida
-          </span>
+          <div className="pl-seguranca-acoes">
+            <span className="pl-seguranca-status">
+              Protegida
+            </span>
+
+            <button
+              type="button"
+              className="pl-btn-alterar"
+              onClick={alternarFormularioSenha}
+              disabled={salvandoSenha}
+              aria-expanded={formularioAberto}
+              aria-controls="pl-formulario-senha"
+            >
+              {formularioAberto ? 'Cancelar' : 'Alterar senha'}
+            </button>
+          </div>
         </div>
+
+        {sucessoSenha && (
+          <div
+            className="pl-senha-feedback pl-senha-sucesso"
+            role="status"
+          >
+            {sucessoSenha}
+          </div>
+        )}
+
+        {formularioAberto && (
+          <form
+            id="pl-formulario-senha"
+            className="pl-senha-form"
+            onSubmit={salvarNovaSenha}
+            noValidate
+          >
+            <div className="pl-senha-form-header">
+              <h3>Alterar minha senha</h3>
+              <p>
+                Confirme sua identidade informando a senha atual.
+                A nova senha deve conter pelo menos 8 caracteres.
+              </p>
+            </div>
+
+            <div className="pl-senha-campos">
+              <div className="pl-senha-campo">
+                <label htmlFor="pl-senha-atual">
+                  Senha atual
+                </label>
+
+                <input
+                  id="pl-senha-atual"
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder="Digite sua senha atual"
+                  value={senhas.senhaAtual}
+                  onChange={(evento) =>
+                    atualizarCampoSenha(
+                      'senhaAtual',
+                      evento.target.value
+                    )
+                  }
+                  disabled={salvandoSenha}
+                  required
+                />
+              </div>
+
+              <div className="pl-senha-campo">
+                <label htmlFor="pl-nova-senha">
+                  Nova senha
+                </label>
+
+                <input
+                  id="pl-nova-senha"
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder="Digite sua nova senha"
+                  value={senhas.novaSenha}
+                  onChange={(evento) =>
+                    atualizarCampoSenha(
+                      'novaSenha',
+                      evento.target.value
+                    )
+                  }
+                  disabled={salvandoSenha}
+                  required
+                  minLength={8}
+                  maxLength={72}
+                />
+              </div>
+
+              <div className="pl-senha-campo">
+                <label htmlFor="pl-confirmar-senha">
+                  Confirmar nova senha
+                </label>
+
+                <input
+                  id="pl-confirmar-senha"
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder="Confirme a nova senha"
+                  value={senhas.confirmarSenha}
+                  onChange={(evento) =>
+                    atualizarCampoSenha(
+                      'confirmarSenha',
+                      evento.target.value
+                    )
+                  }
+                  disabled={salvandoSenha}
+                  required
+                  maxLength={72}
+                />
+              </div>
+            </div>
+
+            {erroSenha && (
+              <div
+                className="pl-senha-feedback pl-senha-erro"
+                role="alert"
+              >
+                {erroSenha}
+              </div>
+            )}
+
+            <div className="pl-senha-form-acoes">
+              <button
+                type="button"
+                className="pl-btn-cancelar-senha"
+                onClick={alternarFormularioSenha}
+                disabled={salvandoSenha}
+              >
+                Cancelar
+              </button>
+
+              <button
+                type="submit"
+                className="pl-btn-salvar-senha"
+                disabled={salvandoSenha}
+              >
+                {salvandoSenha
+                  ? 'Salvando...'
+                  : 'Salvar nova senha'}
+              </button>
+            </div>
+          </form>
+        )}
 
         <div className="pl-info-nota">
           <Icone tipo="info" tamanho={18} />
 
           <p>
-            A alteração de senha será disponibilizada quando
-            confirmarmos a integração com o recurso correspondente
-            do backend.
+            Por segurança, nunca compartilhe sua senha.
+            Para alterá-la, você precisa informar a senha atual.
           </p>
         </div>
       </section>

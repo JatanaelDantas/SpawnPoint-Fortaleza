@@ -14,6 +14,8 @@ import ComunidadeUser from './pages/Usuario/ComunidadeUser';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Onboarding from './pages/Onboarding';
+import EsqueciSenha from './pages/EsqueciSenha';
+import RedefinirSenha from './pages/RedefinirSenha';
 
 import AdminLayout from './layouts/AdminLayout';
 import Dashboard from './pages/Admin/Dashboard';
@@ -51,6 +53,10 @@ function App() {
           <Route path="/login" element={<Login />} />
 
           <Route path="/register" element={<Register />} />
+
+          <Route path="/esqueci-senha" element={<EsqueciSenha />} />
+
+          <Route path="/redefinir-senha" element={<RedefinirSenha />} />
 
           <Route path="/onboarding" element={<Onboarding />} />
 

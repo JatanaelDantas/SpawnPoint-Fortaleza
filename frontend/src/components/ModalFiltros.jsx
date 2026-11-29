@@ -2,19 +2,20 @@
 import { useState } from 'react';
 
 const CATEGORIAS = [
-  ['TODOS', ''],
-  ['TCG', 'dot-orange'],
-  ['BOARDGAMES', 'dot-green'],
-  ['GAMES', 'dot-blue'],
-  ['ARCADE', 'dot-red'],
-  ['EVENTOS', 'dot-yellow'],
-  ['FOOD', 'dot-purple'],
-  ['LOJAS', 'dot-orange'],
-  ['RESTAURANTES', 'dot-purple'],
-  ['LANCHONETES', 'dot-purple'],
-  ['CAFETERIAS', 'dot-purple'],
-  ['BARES TEMÁTICOS', 'dot-purple'],
-  ['OUTROS', 'dot-orange']
+  ['TODOS', 'TODOS', ''],
+  ['TCG', 'TCG', 'dot-orange'],
+  ['BOARDGAMES', 'BOARDGAMES', 'dot-green'],
+  ['GAMES', 'GAMES', 'dot-blue'],
+  ['ARCADE', 'ARCADE', 'dot-red'],
+  ['EVENTOS', 'EVENTOS', 'dot-yellow'],
+  ['FOOD', 'COMIDA', 'dot-purple'],
+  ['ESTABELECIMENTOS', 'ESTABELECIMENTOS', 'dot-blue'],
+  ['LOJAS', 'LOJAS', 'dot-orange'],
+  ['RESTAURANTES', 'RESTAURANTES', 'dot-purple'],
+  ['LANCHONETES', 'LANCHONETES', 'dot-purple'],
+  ['CAFETERIAS', 'CAFETERIAS', 'dot-purple'],
+  ['BARES TEMÁTICOS', 'BARES TEMÁTICOS', 'dot-purple'],
+  ['OUTROS', 'OUTROS', 'dot-orange']
 ];
 
 const BAIRROS = [
@@ -27,11 +28,31 @@ const BAIRROS = [
   'Bela Vista'
 ];
 
-export default function ModalFiltros({ aoDigitar, fecharModal }) {
-  const [ativo, setAtivo] = useState('TODOS');
+export default function ModalFiltros({
+  categoriaAtual = 'TODOS',
+  bairroAtual = '',
+  aoAplicarFiltros,
+  aoDigitar,
+  fecharModal
+}) {
+  const [categoria, setCategoria] = useState(categoriaAtual);
+  const [bairro, setBairro] = useState(bairroAtual);
+
+  const toggleBairro = (nomeBairro) => {
+    setBairro((anterior) =>
+      anterior === nomeBairro ? '' : nomeBairro
+    );
+  };
 
   const handleAplicar = () => {
-    aoDigitar(ativo === 'TODOS' ? '' : ativo);
+    if (typeof aoAplicarFiltros === 'function') {
+      aoAplicarFiltros({ categoria, bairro });
+    } else if (typeof aoDigitar === 'function') {
+      aoDigitar(
+        bairro || (categoria === 'TODOS' ? '' : categoria)
+      );
+    }
+
     fecharModal();
   };
 
@@ -39,17 +60,24 @@ export default function ModalFiltros({ aoDigitar, fecharModal }) {
     <div className="filtros-dropdown-radar">
       <div className="filtros-header">
         <h3>FILTROS DO RADAR</h3>
-        <button className="btn-fechar" onClick={fecharModal}>✕</button>
+        <button
+          type="button"
+          className="btn-fechar"
+          onClick={fecharModal}
+        >
+          ✕
+        </button>
       </div>
 
       <div className="filtros-section">
         <span className="section-title">CATEGORIA</span>
         <div className="tags-grid">
-          {CATEGORIAS.map(([nome, cor]) => (
+          {CATEGORIAS.map(([nome, valor, cor]) => (
             <button
-              key={nome}
-              className={ativo === nome ? 'tag active' : 'tag'}
-              onClick={() => setAtivo(nome)}
+              type="button"
+              key={valor}
+              className={categoria === valor ? 'tag active' : 'tag'}
+              onClick={() => setCategoria(valor)}
             >
               {cor && <span className={`dot ${cor}`} />}
               {nome}
@@ -61,20 +89,25 @@ export default function ModalFiltros({ aoDigitar, fecharModal }) {
       <div className="filtros-section">
         <span className="section-title">BAIRRO</span>
         <div className="tags-grid">
-          {BAIRROS.map((bairro) => (
+          {BAIRROS.map((item) => (
             <button
-              key={bairro}
-              className={ativo === bairro ? 'tag active' : 'tag'}
-              onClick={() => setAtivo(bairro)}
+              type="button"
+              key={item}
+              className={bairro === item ? 'tag active' : 'tag'}
+              onClick={() => toggleBairro(item)}
             >
-              {bairro.toUpperCase()}
+              {item.toUpperCase()}
             </button>
           ))}
         </div>
       </div>
 
       <div className="filtros-footer">
-        <button className="btn-aplicar" onClick={handleAplicar}>
+        <button
+          type="button"
+          className="btn-aplicar"
+          onClick={handleAplicar}
+        >
           ✓ APLICAR
         </button>
       </div>

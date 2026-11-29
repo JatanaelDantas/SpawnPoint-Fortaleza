@@ -1,31 +1,33 @@
 
-import { useEffect, useState } from 'react';
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
+import { useEffect, useMemo, useState } from 'react';
+import { MapContainer, TileLayer, Marker, Polyline } from 'react-leaflet';
 import { Link } from 'react-router-dom';
+import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './Mapa.css';
-import { createSpawnPin, PIN_ICONS } from '../components/SpawnPin';
+
+import { createSpawnPin } from '../components/SpawnPin';
 import PainelPesquisa from '../components/PainelPesquisa';
 import BarraNavegacao from '../components/BarraNavegacao';
+import Toast from '../components/Toast';
+import CardDetalhesPonto from '../components/CardDetalhesPonto';
+import ResumoRota from '../components/ResumoRota';
+import {
+  MapClickHandler,
+  MapController,
+  iconeUsuario
+} from '../components/ControlesMapa';
+import {
+  carregarPontosDoMapa,
+  calcularRotaOSRM
+} from '../services/mapaService';
 import { useAuth } from '../context/AuthContext';
-import { buscarEstabelecimentosPublicos } from '../services/estabelecimentos';
-
-const CATEGORIAS = {
-  TCG: ['#ff6b00', PIN_ICONS.STORE],
-  BOARD: ['#00cc66', PIN_ICONS.STORE],
-  LAN: ['#0099ff', PIN_ICONS.GAMES],
-  LOJA: ['#ff6b00', PIN_ICONS.STORE],
-  RESTAURANTE: ['#aa3bff', PIN_ICONS.FOOD],
-  LANCHONETE: ['#aa3bff', PIN_ICONS.FOOD],
-  CAFETERIA: ['#aa3bff', PIN_ICONS.FOOD],
-  BAR_TEMATICO: ['#aa3bff', PIN_ICONS.FOOD],
-  OUTROS: ['#ff6b00', PIN_ICONS.STORE]
-};
 
 const FILTROS = {
-  BOARDGAMES: ['BOARD'],
-  GAMES: ['LAN'],
+  BOARDGAMES: ['BOARD', 'BOARDGAMES'],
+  GAMES: ['LAN', 'GAMES', 'ARCADE'],
   FOOD: ['RESTAURANTE', 'LANCHONETE', 'CAFETERIA', 'BAR_TEMATICO'],
+  COMIDA: ['RESTAURANTE', 'LANCHONETE', 'CAFETERIA', 'BAR_TEMATICO'],
   LOJAS: ['LOJA'],
   RESTAURANTES: ['RESTAURANTE'],
   LANCHONETES: ['LANCHONETE'],
@@ -33,37 +35,131 @@ const FILTROS = {
   'BARES TEMATICOS': ['BAR_TEMATICO']
 };
 
-const normalizar = (valor) => String(valor ?? '')
-  .normalize('NFD')
-  .replace(/[\u0300-\u036f]/g, '')
-  .replace(/_/g, ' ')
-  .toUpperCase()
-  .trim();
+const normalizar = (valor) =>
+  String(valor ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/_/g, ' ')
+    .toUpperCase()
+    .trim();
+
+
+function agruparPontos(pontos) {
+  const grupos = [];
+
+  const normalizarEndereco = (valor) =>
+    String(valor ?? '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toUpperCase()
+      .replace(/\b(RUA|R\.|AVENIDA|AV\.)\b/g, '')
+      .replace(/[^A-Z0-9]/g, '');
+
+  pontos.forEach((ponto) => {
+    const latitude = Number(ponto.lat);
+    const longitude = Number(ponto.lng);
+    const endereco = normalizarEndereco(ponto.endereco);
+
+    let grupo = grupos.find((atual) => {
+      const mesmaCoordenada =
+        Math.abs(atual.lat - latitude) < 0.00001 &&
+        Math.abs(atual.lng - longitude) < 0.00001;
+
+      const mesmoEndereco =
+        endereco.length > 8 &&
+        atual.endereco === endereco;
+
+      return mesmaCoordenada || mesmoEndereco;
+    });
+
+    if (!grupo) {
+      grupo = {
+        chave: ponto.uid,
+        lat: latitude,
+        lng: longitude,
+        endereco,
+        itens: []
+      };
+
+      grupos.push(grupo);
+    }
+
+    grupo.itens.push(ponto);
+  });
+
+  return grupos.map((grupo) => {
+    const prioridade = {
+      ESTABELECIMENTO: 0,
+      LOCAL: 1,
+      EVENTO: 2
+    };
+
+    const itens = [...grupo.itens].sort(
+      (a, b) =>
+        (prioridade[a.tipoItem] ?? 3) -
+        (prioridade[b.tipoItem] ?? 3)
+    );
+
+    const principal = itens[0];
+
+    return {
+      ...grupo,
+      lat: Number(principal.lat),
+      lng: Number(principal.lng),
+      itens,
+      principal
+    };
+  });
+}
+
 
 export default function Mapa() {
-  const [textoPesquisa, setTextoPesquisa] = useState('');
-  const [locais, setLocais] = useState([]);
-  const [erro, setErro] = useState('');
   const { user, isAuthenticated, logout, requireAuth } = useAuth();
+
   const ehLojista = isAuthenticated && user?.tipo === 'COMPANY';
+
+  const [textoPesquisa, setTextoPesquisa] = useState('');
+  const [categoriaSelecionada, setCategoriaSelecionada] = useState('TODOS');
+  const [bairroSelecionado, setBairroSelecionado] = useState('');
+  const [pontosMapa, setPontosMapa] = useState([]);
+  const [carregando, setCarregando] = useState(true);
+  const [toast, setToast] = useState({ msg: '', type: '' });
+
+  const [pontoSelecionado, setPontoSelecionado] = useState(null);
+  const [centroMapa, setCentroMapa] = useState(null);
+
+  const [posicaoUsuario, setPosicaoUsuario] = useState(null);
+  const [rotaCoordenadas, setRotaCoordenadas] = useState([]);
+  const [infoRota, setInfoRota] = useState(null);
+  const [calculandoRota, setCalculandoRota] = useState(false);
 
   useEffect(() => {
     let ativo = true;
 
-    buscarEstabelecimentosPublicos()
+    carregarPontosDoMapa()
       .then((dados) => {
         if (!ativo) return;
 
-        setLocais(dados.filter((local) =>
-          local.ativo !== false &&
-          local.lat != null &&
-          local.lng != null &&
-          Number.isFinite(Number(local.lat)) &&
-          Number.isFinite(Number(local.lng))
-        ));
+        setPontosMapa(
+          (Array.isArray(dados) ? dados : []).filter((local) =>
+            local.lat != null &&
+            local.lng != null &&
+            Number.isFinite(Number(local.lat)) &&
+            Number.isFinite(Number(local.lng)) &&
+            local.ativo !== false
+          )
+        );
       })
-      .catch(() => {
-        if (ativo) setErro('Não foi possível carregar os estabelecimentos.');
+      .catch((erro) => {
+        if (ativo) {
+          setToast({
+            msg: erro.message || 'Não foi possível carregar os pontos.',
+            type: 'error'
+          });
+        }
+      })
+      .finally(() => {
+        if (ativo) setCarregando(false);
       });
 
     return () => {
@@ -74,35 +170,192 @@ export default function Mapa() {
   const handleFavoritar = (local) => {
     requireAuth(() => {
       console.log(`Ponto ${local.nome} adicionado aos favoritos!`);
+      setToast({
+        msg: `${local.nome} adicionado aos favoritos!`,
+        type: 'success'
+      });
     });
   };
 
   const handleAvaliar = (local) => {
     requireAuth(() => {
       console.log(`Abrindo formulário de avaliação para ${local.nome}`);
+      setToast({
+        msg: `Avaliação de ${local.nome} em desenvolvimento.`,
+        type: 'success'
+      });
     });
   };
 
-  const locaisFiltrados = locais.filter((local) => {
-    const termo = normalizar(textoPesquisa);
-    if (!termo) return true;
+  const limparRota = () => {
+    setRotaCoordenadas([]);
+    setInfoRota(null);
+  };
 
-    if (FILTROS[termo]) {
-      return FILTROS[termo].includes(local.categoria);
+  const handleTracarRota = (destino) => {
+    requireAuth(() => {
+      if (!navigator.geolocation) {
+        setToast({
+          msg: 'Seu navegador não suporta geolocalização.',
+          type: 'error'
+        });
+        return;
+      }
+
+      setCalculandoRota(true);
+
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const origem = [
+            pos.coords.latitude,
+            pos.coords.longitude
+          ];
+
+          setPosicaoUsuario(origem);
+
+          try {
+            const { coordenadas, resumo } = await calcularRotaOSRM(
+              origem,
+              destino
+            );
+
+            setRotaCoordenadas(coordenadas);
+            setInfoRota({
+              ...resumo,
+              destinoUid: destino.uid
+            });
+          } catch {
+            setToast({
+              msg: 'Não foi possível calcular a rota agora.',
+              type: 'error'
+            });
+          } finally {
+            setCalculandoRota(false);
+          }
+        },
+        () => {
+          setCalculandoRota(false);
+          setToast({
+            msg: 'Permita o acesso à localização para traçar a rota.',
+            type: 'error'
+          });
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 10000
+        }
+      );
+    });
+  };
+
+  const locaisFiltrados = useMemo(() => {
+    const termo = normalizar(textoPesquisa);
+    const categoria = normalizar(categoriaSelecionada);
+    const bairro = normalizar(bairroSelecionado);
+
+    return pontosMapa.filter((local) => {
+      const categoriaLocal = normalizar(local.categoria);
+      const tipoItem = normalizar(local.tipoItem);
+
+      const bateTexto =
+        !termo ||
+        [
+          local.nome,
+          local.categoria,
+          local.categoriaDetalhe,
+          local.endereco,
+          local.bairro,
+          local.descricao,
+          local.empresaNome
+        ].some((campo) => normalizar(campo).includes(termo));
+
+      let bateCategoria = categoria === 'TODOS';
+
+      if (!bateCategoria) {
+        if (categoria === 'EVENTOS') {
+          bateCategoria = tipoItem === 'EVENTO';
+        } else if (categoria === 'ESTABELECIMENTOS') {
+          bateCategoria = tipoItem === 'ESTABELECIMENTO';
+        } else {
+          const categoriasAceitas = FILTROS[categoria];
+
+          bateCategoria = categoriasAceitas
+            ? categoriasAceitas.includes(
+                categoriaLocal.replace(/ /g, '_')
+              )
+            : categoriaLocal === categoria;
+        }
+      }
+
+      const bateBairro =
+        !bairro ||
+        normalizar(local.bairro).includes(bairro) ||
+        normalizar(local.endereco).includes(bairro);
+
+      return bateTexto && bateCategoria && bateBairro;
+    });
+  }, [
+    pontosMapa,
+    textoPesquisa,
+    categoriaSelecionada,
+    bairroSelecionado
+  ]);
+
+  const gruposMapa = useMemo(
+    () => agruparPontos(locaisFiltrados),
+    [locaisFiltrados]
+  );
+
+  const grupoSelecionado = useMemo(() => {
+    if (!pontoSelecionado) return null;
+
+    return gruposMapa.find((grupo) =>
+      grupo.itens.some(
+        (item) => item.uid === pontoSelecionado.uid
+      )
+    ) || null;
+  }, [gruposMapa, pontoSelecionado]);
+
+  useEffect(() => {
+    if (
+      pontoSelecionado &&
+      !locaisFiltrados.some(
+        (local) => local.uid === pontoSelecionado.uid
+      )
+    ) {
+      setPontoSelecionado(null);
     }
 
-    return [
-      local.nome,
-      local.categoria,
-      local.categoriaDetalhe,
-      local.endereco,
-      local.bairro,
-      local.descricao
-    ].some((campo) => normalizar(campo).includes(termo));
-  });
+    if (
+      infoRota?.destinoUid &&
+      !locaisFiltrados.some(
+        (local) => local.uid === infoRota.destinoUid
+      )
+    ) {
+      limparRota();
+    }
+  }, [locaisFiltrados, pontoSelecionado, infoRota]);
+
+  const selecionarPonto = (ponto) => {
+    if (pontoSelecionado?.uid !== ponto.uid) {
+      limparRota();
+    }
+
+    setPontoSelecionado(ponto);
+    setCentroMapa([
+      Number(ponto.lat),
+      Number(ponto.lng)
+    ]);
+  };
 
   return (
     <div className="mapa-wrapper">
+      <Toast
+        message={toast.msg}
+        type={toast.type}
+        onClose={() => setToast({ msg: '', type: '' })}
+      />
+
       {ehLojista ? (
         <Link
           to="/lojista/visao-geral"
@@ -112,12 +365,43 @@ export default function Mapa() {
           ← Voltar ao painel
         </Link>
       ) : (
-        <BarraNavegacao logado={isAuthenticated} handleLogout={logout} />
+        <BarraNavegacao
+          logado={isAuthenticated}
+          handleLogout={logout}
+        />
       )}
 
       <PainelPesquisa
         texto={textoPesquisa}
         aoDigitar={setTextoPesquisa}
+        categoriaSelecionada={categoriaSelecionada}
+        bairroSelecionado={bairroSelecionado}
+        aoAplicarFiltros={({ categoria, bairro }) => {
+          setCategoriaSelecionada(categoria);
+          setBairroSelecionado(bairro);
+        }}
+      />
+
+      {carregando && (
+        <div className="hud-status-banner">
+          Sincronizando pontos com o servidor...
+        </div>
+      )}
+
+      <CardDetalhesPonto
+        ponto={pontoSelecionado}
+        pontosAgrupados={grupoSelecionado?.itens || []}
+        calculandoRota={calculandoRota}
+        aoFechar={() => setPontoSelecionado(null)}
+        aoSelecionarPonto={selecionarPonto}
+        aoTracarRota={handleTracarRota}
+        aoFavoritar={handleFavoritar}
+        aoAvaliar={handleAvaliar}
+      />
+
+      <ResumoRota
+        infoRota={infoRota}
+        aoLimpar={limparRota}
       />
 
       <MapContainer
@@ -131,55 +415,55 @@ export default function Mapa() {
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
-        {locaisFiltrados.map((local) => {
-          const [cor, icone] = CATEGORIAS[local.categoria] || CATEGORIAS.OUTROS;
+        <MapClickHandler
+          aoClicarFora={() => setPontoSelecionado(null)}
+        />
 
-          return (
-            <Marker
-              key={local.id}
-              position={[Number(local.lat), Number(local.lng)]}
-              icon={createSpawnPin(cor, icone)}
-            >
-              <Popup className="custom-popup">
-                <div className="popup-content">
-                  <b>{local.nome}</b><br />
-                  <span>{local.endereco}</span><br />
-                  <i>{local.descricao}</i>
+        <MapController
+          centro={centroMapa}
+          rotaCoordenadas={rotaCoordenadas}
+        />
 
-                  {local.categoriaDetalhe && (
-                    <p>{local.categoriaDetalhe}</p>
-                  )}
+        {posicaoUsuario && (
+          <Marker
+            position={posicaoUsuario}
+            icon={iconeUsuario}
+          />
+        )}
 
-                  {local.horario && (
-                    <p style={{ fontSize: '12px' }}>
-                      <strong>Horários:</strong> {local.horario}
-                    </p>
-                  )}
+        {rotaCoordenadas.length > 0 && (
+          <Polyline
+            positions={rotaCoordenadas}
+            pathOptions={{
+              color: '#ff6b00',
+              weight: 5,
+              opacity: 0.9
+            }}
+          />
+        )}
 
-                  {!ehLojista && (
-                    <div style={popupStyles.actions}>
-                      <button
-                        onClick={() => handleFavoritar(local)}
-                        style={popupStyles.btnFavoritar}
-                      >
-                        ❤️ Favoritar
-                      </button>
-                      <button
-                        onClick={() => handleAvaliar(local)}
-                        style={popupStyles.btnAvaliar}
-                      >
-                        ⭐ Avaliar
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </Popup>
-            </Marker>
-          );
-        })}
+        {gruposMapa.map((grupo) => (
+          <Marker
+            key={grupo.chave}
+            position={[grupo.lat, grupo.lng]}
+            icon={createSpawnPin(
+              grupo.principal.cor,
+              grupo.principal.icone
+            )}
+            eventHandlers={{
+              click: (e) => {
+                L.DomEvent.stopPropagation(e);
+
+                const atual = grupo.itens.find(
+                  (item) => item.uid === pontoSelecionado?.uid
+                );
+
+                selecionarPonto(atual || grupo.principal);
+              }
+            }}
+          />
+        ))}
       </MapContainer>
-
-      {erro && <div style={popupStyles.erro}>{erro}</div>}
     </div>
   );
 }
@@ -192,40 +476,5 @@ const popupStyles = {
     zIndex: 1100,
     backgroundColor: '#121212',
     textDecoration: 'none'
-  },
-  actions: {
-    display: 'flex',
-    gap: '0.5rem',
-    marginTop: '0.8rem'
-  },
-  btnFavoritar: {
-    backgroundColor: '#6C5CE7',
-    color: '#FFF',
-    border: 'none',
-    borderRadius: '4px',
-    padding: '0.4rem 0.6rem',
-    cursor: 'pointer',
-    fontSize: '0.75rem',
-    fontWeight: 'bold'
-  },
-  btnAvaliar: {
-    backgroundColor: '#2D3436',
-    color: '#FFF',
-    border: 'none',
-    borderRadius: '4px',
-    padding: '0.4rem 0.6rem',
-    cursor: 'pointer',
-    fontSize: '0.75rem',
-    fontWeight: 'bold'
-  },
-  erro: {
-    position: 'absolute',
-    bottom: 25,
-    right: 25,
-    zIndex: 1100,
-    padding: '12px',
-    background: '#121212',
-    color: '#ff6b00',
-    borderRadius: '8px'
   }
 };

@@ -21,6 +21,10 @@ public class LocalService {
         novoLocal.setNome(request.getNome());
         novoLocal.setEndereco(request.getEndereco());
         novoLocal.setCapacidade(request.getCapacidade());
+        novoLocal.setCategoria(request.getCategoria());
+        novoLocal.setDescricao(request.getDescricao());
+        novoLocal.setLatitude(request.getLatitude());
+        novoLocal.setLongitude(request.getLongitude());
         return localRepository.save(novoLocal);
     }
 
@@ -37,6 +41,10 @@ public class LocalService {
         localExistente.setNome(request.getNome());
         localExistente.setEndereco(request.getEndereco());
         localExistente.setCapacidade(request.getCapacidade());
+        localExistente.setCategoria(request.getCategoria());
+        localExistente.setDescricao(request.getDescricao());
+        localExistente.setLatitude(request.getLatitude());
+        localExistente.setLongitude(request.getLongitude());
 
         return localRepository.save(localExistente);
     }

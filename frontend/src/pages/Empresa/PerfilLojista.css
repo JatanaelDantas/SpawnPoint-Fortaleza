@@ -289,6 +289,180 @@
   white-space: nowrap;
 }
 
+.pl-seguranca-acoes {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.pl-btn-alterar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 17px;
+  border: 1px solid #f97316;
+  border-radius: 7px;
+  color: #f97316;
+  background: #2b1e14;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.pl-btn-alterar:hover:not(:disabled) {
+  background: #f97316;
+  color: #151515;
+}
+
+.pl-senha-form {
+  margin-top: 20px;
+  padding: 24px;
+  border: 1px solid #3d3026;
+  border-radius: 9px;
+  background: #151515;
+}
+
+.pl-senha-form-header {
+  margin-bottom: 22px;
+}
+
+.pl-senha-form-header h3 {
+  margin: 0 0 9px;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.pl-senha-form-header p {
+  margin: 0;
+  color: #999;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.pl-senha-campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.pl-senha-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+
+.pl-senha-campo label {
+  color: #ddd;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.pl-senha-campo input {
+  width: 100%;
+  padding: 14px 15px;
+  border: 1px solid #444;
+  border-radius: 7px;
+  outline: none;
+  background: #1e1e1e;
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  transition: 0.2s;
+}
+
+.pl-senha-campo input::placeholder {
+  color: #777;
+}
+
+.pl-senha-campo input:focus {
+  border-color: #f97316;
+  box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.12);
+}
+
+.pl-senha-campo input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pl-senha-form-acoes {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.pl-btn-cancelar-senha,
+.pl-btn-salvar-senha {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 43px;
+  padding: 12px 20px;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.pl-btn-cancelar-senha {
+  border: 1px solid #484848;
+  color: #ddd;
+  background: transparent;
+}
+
+.pl-btn-cancelar-senha:hover:not(:disabled) {
+  background: #292929;
+  border-color: #777;
+}
+
+.pl-btn-salvar-senha {
+  border: 1px solid #f97316;
+  background: #f97316;
+  color: #151515;
+}
+
+.pl-btn-salvar-senha:hover:not(:disabled) {
+  background: #fb923c;
+  border-color: #fb923c;
+}
+
+.pl-btn-alterar:disabled,
+.pl-btn-cancelar-senha:disabled,
+.pl-btn-salvar-senha:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pl-senha-feedback {
+  margin-top: 18px;
+  padding: 14px 17px;
+  border: 1px solid;
+  border-radius: 7px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.pl-senha-sucesso {
+  color: #86efac;
+  background: #14251b;
+  border-color: #285339;
+}
+
+.pl-senha-erro {
+  color: #fda4af;
+  background: #2b171d;
+  border-color: #70313b;
+}
+
 .pl-footer {
   color: #666;
   font-size: 12px;
@@ -317,6 +491,19 @@
   }
 
   .pl-dados-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pl-seguranca-item {
+    flex-wrap: wrap;
+  }
+
+  .pl-seguranca-acoes {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .pl-senha-campos {
     grid-template-columns: 1fr;
   }
 }
@@ -354,6 +541,19 @@
   }
 
   .pl-seguranca-status {
-    margin-left: 56px;
+    margin-left: 0;
+  }
+
+  .pl-senha-form {
+    padding: 17px;
+  }
+
+  .pl-senha-form-acoes {
+    flex-direction: column-reverse;
+  }
+
+  .pl-btn-cancelar-senha,
+  .pl-btn-salvar-senha {
+    width: 100%;
   }
 }

@@ -32,6 +32,8 @@ public class Evento {
     private String formato;
     private Integer vagas;
     private Integer vagasOcupadas;
+    private Double latitude;
+    private Double longitude;
 
     @Column(columnDefinition = "TEXT")
     private String regras;
@@ -58,6 +60,10 @@ public class Evento {
     public void setVagas(Integer vagas) { this.vagas = vagas; }
     public Integer getVagasOcupadas() { return vagasOcupadas; }
     public void setVagasOcupadas(Integer vagasOcupadas) { this.vagasOcupadas = vagasOcupadas; }
+    public Double getLatitude() { return latitude; }
+    public void setLatitude(Double latitude) { this.latitude = latitude; }
+    public Double getLongitude() { return longitude; }
+    public void setLongitude(Double longitude) { this.longitude = longitude; }
     public String getRegras() { return regras; }
     public void setRegras(String regras) { this.regras = regras; }
     public String getPremiacao() { return premiacao; }

@@ -1,0 +1,131 @@
+.auth-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 9999;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.auth-modal-card {
+  background-color: #141414;
+  border: 1px solid #2c2c2c;
+  color: #f5f5f5;
+  padding: 1.75rem;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 410px;
+  text-align: center;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8);
+}
+
+.auth-modal-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.auth-modal-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #ff6b00;
+  background-color: rgba(255, 107, 0, 0.12);
+  border: 1px solid rgba(255, 107, 0, 0.45);
+}
+
+.auth-modal-close-x {
+  background: transparent;
+  border: none;
+  color: #888888;
+  font-size: 16px;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.auth-modal-close-x:hover {
+  color: #ffffff;
+  background-color: #242424;
+}
+
+.auth-modal-title {
+  margin: 0 0 0.6rem 0;
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+}
+
+.auth-modal-description {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: #a3a3a3;
+}
+
+.auth-modal-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin: 1.5rem 0 1.25rem;
+  justify-content: center;
+}
+
+.auth-modal-btn-login,
+.auth-modal-btn-register {
+  flex: 1;
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  text-decoration: none;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  transition: all 0.2s;
+}
+
+.auth-modal-btn-login {
+  background-color: #ff6b00;
+  color: #ffffff;
+}
+
+.auth-modal-btn-login:hover {
+  background-color: #e55f00;
+}
+
+.auth-modal-btn-register {
+  background-color: #1e1e1e;
+  border: 1px solid #383838;
+  color: #eeeeee;
+}
+
+.auth-modal-btn-register:hover {
+  border-color: #ff6b00;
+  color: #ff6b00;
+}
+
+.auth-modal-btn-visitor {
+  background: none;
+  border: none;
+  color: #777777;
+  cursor: pointer;
+  font-size: 0.82rem;
+  transition: color 0.2s;
+}
+
+.auth-modal-btn-visitor:hover {
+  color: #ffffff;
+}

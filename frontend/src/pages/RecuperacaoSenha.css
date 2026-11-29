@@ -1,0 +1,106 @@
+
+.sp-recuperacao-link-row {
+  display: flex;
+  justify-content: flex-end;
+  margin: -2px 0 22px;
+}
+
+.sp-recuperacao-link {
+  color: #ff7a00;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.sp-recuperacao-link:hover {
+  color: #ffac55;
+  text-decoration: underline;
+}
+
+.sp-recuperacao-card {
+  min-width: 0;
+}
+
+.sp-recuperacao-feedback {
+  margin: 16px 0;
+  padding: 14px 16px;
+  border: 1px solid;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.sp-recuperacao-success {
+  color: #86efac;
+  border-color: #285339;
+  background: #14251b;
+}
+
+.sp-recuperacao-error {
+  color: #fda4af;
+  border-color: #70313b;
+  background: #2b171d;
+}
+
+.sp-recuperacao-help {
+  margin-top: 20px;
+  padding: 15px 17px;
+  border: 1px solid #443325;
+  border-radius: 8px;
+  background: #241d18;
+}
+
+.sp-recuperacao-help p {
+  margin: 0;
+  color: #b5a79a;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.sp-recuperacao-orientacao {
+  margin: 4px 0 22px;
+  color: #999;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.sp-recuperacao-finalizado {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sp-recuperacao-finalizado .sp-recuperacao-feedback {
+  margin: 0;
+}
+
+.sp-recuperacao-botao-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+  text-decoration: none;
+}
+
+.sp-recuperacao-botao-link:hover {
+  text-decoration: none;
+}
+
+.sp-recuperacao-card button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+@media (max-width: 600px) {
+  .sp-recuperacao-link-row {
+    margin-bottom: 18px;
+  }
+
+  .sp-recuperacao-feedback {
+    font-size: 12px;
+  }
+}

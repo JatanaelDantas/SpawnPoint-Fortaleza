@@ -2,6 +2,7 @@
 package com.fortalgeek.backend.security;
 
 import java.util.Arrays;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -19,6 +20,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
+
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
@@ -31,33 +33,109 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http) throws Exception {
+
         http
-                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                .cors(cors -> cors.configurationSource(
+                        corsConfigurationSource()
+                ))
                 .csrf(csrf -> csrf.disable())
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .sessionManagement(session ->
+                        session.sessionCreationPolicy(
+                                SessionCreationPolicy.STATELESS
+                        )
+                )
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/login", "/api/auth/register", "/error").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/locais/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/eventos", "/api/eventos/").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/eventos/me").hasRole("COMPANY")
-                        .requestMatchers(HttpMethod.GET, "/api/eventos/minhas-inscricoes").hasRole("USER")
-                        .requestMatchers(HttpMethod.POST, "/api/eventos/*/inscricoes").hasRole("USER")
-                        .requestMatchers(HttpMethod.DELETE, "/api/eventos/*/inscricoes/me").hasRole("USER")
-                        .requestMatchers(HttpMethod.POST, "/api/eventos", "/api/eventos/").hasRole("COMPANY")
-                        .requestMatchers(HttpMethod.PUT, "/api/eventos/**").hasRole("COMPANY")
-                        .requestMatchers(HttpMethod.DELETE, "/api/eventos/**").hasRole("COMPANY")
-                        .requestMatchers(HttpMethod.GET, "/api/estabelecimentos").permitAll()
-                        .requestMatchers("/api/estabelecimentos/**").hasRole("COMPANY")
-                        .requestMatchers(HttpMethod.POST, "/api/estabelecimentos").hasRole("COMPANY")
-                        .requestMatchers(HttpMethod.POST, "/api/locais/**").authenticated()
-                        .requestMatchers(HttpMethod.PUT, "/api/locais/**").authenticated()
-                        .requestMatchers(HttpMethod.DELETE, "/api/locais/**").authenticated()
-                        .requestMatchers(HttpMethod.POST, "/api/favoritos/**").authenticated()
-                        .requestMatchers(HttpMethod.DELETE, "/api/favoritos/**").authenticated()
-                        .requestMatchers(HttpMethod.POST, "/api/avaliacoes/**").authenticated()
-                        .anyRequest().authenticated())
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                        .requestMatchers(
+                                "/api/auth/login",
+                                "/api/auth/register",
+                                "/error"
+                        ).permitAll()
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/auth/solicitar-recuperacao",
+                                "/api/auth/redefinir-senha"
+                        ).permitAll()
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/locais/**"
+                        ).permitAll()
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/eventos",
+                                "/api/eventos/"
+                        ).permitAll()
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/eventos/me"
+                        ).hasRole("COMPANY")
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/eventos/minhas-inscricoes"
+                        ).hasRole("USER")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/eventos/*/inscricoes"
+                        ).hasRole("USER")
+                        .requestMatchers(
+                                HttpMethod.DELETE,
+                                "/api/eventos/*/inscricoes/me"
+                        ).hasRole("USER")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/eventos",
+                                "/api/eventos/"
+                        ).hasRole("COMPANY")
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/api/eventos/**"
+                        ).hasRole("COMPANY")
+                        .requestMatchers(
+                                HttpMethod.DELETE,
+                                "/api/eventos/**"
+                        ).hasRole("COMPANY")
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/estabelecimentos"
+                        ).permitAll()
+                        .requestMatchers(
+                                "/api/estabelecimentos/**"
+                        ).hasRole("COMPANY")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/estabelecimentos"
+                        ).hasRole("COMPANY")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/locais/**"
+                        ).authenticated()
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/api/locais/**"
+                        ).authenticated()
+                        .requestMatchers(
+                                HttpMethod.DELETE,
+                                "/api/locais/**"
+                        ).authenticated()
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/favoritos/**"
+                        ).authenticated()
+                        .requestMatchers(
+                                HttpMethod.DELETE,
+                                "/api/favoritos/**"
+                        ).authenticated()
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/avaliacoes/**"
+                        ).authenticated()
+                        .anyRequest().authenticated()
+                )
+                .addFilterBefore(
+                        jwtAuthenticationFilter,
+                        UsernamePasswordAuthenticationFilter.class
+                );
 
         return http.build();
     }
@@ -65,12 +143,29 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.asList("http://localhost:5173","http://192.168.0.8:5173"));
-        configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+
+        configuration.setAllowedOrigins(Arrays.asList(
+                "http://localhost:5173",
+                "http://127.0.0.1:5173",
+                "http://192.168.0.8:5173",
+                "http://192.168.0.9:5173"
+        ));
+
+        configuration.setAllowedMethods(Arrays.asList(
+                "GET",
+                "POST",
+                "PUT",
+                "DELETE",
+                "OPTIONS"
+        ));
+
         configuration.setAllowedHeaders(Arrays.asList("*"));
 
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        UrlBasedCorsConfigurationSource source =
+                new UrlBasedCorsConfigurationSource();
+
         source.registerCorsConfiguration("/**", configuration);
+
         return source;
     }
 }
