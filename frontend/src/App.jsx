@@ -1,4 +1,3 @@
-
 import React from 'react';
 import {
   BrowserRouter,
@@ -10,7 +9,7 @@ import {
 import Entrada from './pages/Usuario/Entrada';
 import Mapa from './pages/Mapa';
 import Eventos from './pages/Usuario/Eventos';
-import ComunidadeUser from './pages/Usuario/ComunidadeUser';
+import Perfil from './pages/Usuario/Perfil';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Onboarding from './pages/Onboarding';
@@ -46,9 +45,7 @@ function App() {
 
           <Route path="/eventos" element={<Eventos />} />
 
-          <Route path="/comunidade" element={<ComunidadeUser />} />
-
-          <Route path="/comunidadeusuario" element={<ComunidadeUser />} />
+          <Route path="/perfil" element={<Perfil />} />
 
           <Route path="/login" element={<Login />} />
 
@@ -62,6 +59,8 @@ function App() {
 
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<Dashboard />} />
+            <Route path="companies" element={<Dashboard />} />
+            <Route path="players" element={<Dashboard />} />
           </Route>
 
           <Route path="/lojista" element={<LojistaLayout />}>

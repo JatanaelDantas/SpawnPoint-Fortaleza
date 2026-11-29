@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
@@ -61,7 +60,7 @@ export default function Entrada() {
             flexWrap: 'wrap'
           }}
         >
-          {/* Card Explorar */}
+          {/* Card Explorar Mapa */}
           <div
             style={{
               flex: '1 1 300px',
@@ -107,7 +106,7 @@ export default function Entrada() {
               }}
             >
               Descubra lojas, eventos, campeonatos e pontos
-              geek próximos de você.
+              geek próximos de você no mapa.
             </p>
 
             <button
@@ -128,7 +127,7 @@ export default function Entrada() {
             </button>
           </div>
 
-          {/* Card Entrar */}
+          {/* Card Eventos / Conta */}
           <div
             style={{
               flex: '1 1 300px',
@@ -140,7 +139,7 @@ export default function Entrada() {
           >
             <div
               style={{
-                color: '#00cc66',
+                color: '#ff6b00',
                 marginBottom: '15px'
               }}
             >
@@ -171,7 +170,7 @@ export default function Entrada() {
               }}
             >
               {isAuthenticated
-                ? 'Bem-vindo ao SpawnPoint'
+                ? 'Eventos e Encontros'
                 : 'Entrar no SpawnPoint'}
             </h2>
 
@@ -182,8 +181,9 @@ export default function Entrada() {
                 lineHeight: '1.5'
               }}
             >
-              Faça parte da comunidade, participe de eventos,
-              descubra novos lugares e desbloqueie conquistas.
+              {isAuthenticated
+                ? 'Confira os eventos ativos, campeonatos e encontros em Fortaleza.'
+                : 'Entre na sua conta para acompanhar eventos, salvar favoritos e explorar Fortaleza.'}
             </p>
 
             <div
@@ -196,7 +196,7 @@ export default function Entrada() {
               {isAuthenticated ? (
                 <button
                   type="button"
-                  onClick={() => navigate('/comunidade')}
+                  onClick={() => navigate('/eventos')}
                   style={{
                     flex: 1,
                     padding: '12px',
@@ -208,7 +208,7 @@ export default function Entrada() {
                     cursor: 'pointer'
                   }}
                 >
-                  Ver comunidade
+                  Ver eventos
                 </button>
               ) : (
                 <>

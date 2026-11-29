@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -11,8 +10,7 @@ export default function BarraNavegacao() {
     user,
     isAuthenticated,
     logout,
-    openAuthModal,
-    requireAuth
+    openAuthModal
   } = useAuth();
 
   const [confirmarSaida, setConfirmarSaida] = useState(false);
@@ -21,9 +19,7 @@ export default function BarraNavegacao() {
     location.pathname === path ? 'active' : '';
 
   const handlePerfilClick = () => {
-    requireAuth(() => {
-      console.log('A tela de Perfil está em desenvolvimento.');
-    });
+    navigate('/perfil');
   };
 
   const handleLogout = () => {
@@ -81,25 +77,10 @@ export default function BarraNavegacao() {
           </button>
 
           <button
-            className={isActive('/comunidade')}
-            onClick={() => navigate('/comunidade')}
-          >
-            COMUNIDADE
-          </button>
-
-          <button
             className={isActive('/perfil')}
             onClick={handlePerfilClick}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.4rem'
-            }}
           >
             PERFIL
-            <span style={devBadgeStyle}>
-              EM DEV
-            </span>
           </button>
         </nav>
 
@@ -198,17 +179,6 @@ export default function BarraNavegacao() {
   );
 }
 
-const devBadgeStyle = {
-  fontSize: '0.55rem',
-  backgroundColor: '#ff6b00',
-  color: '#ffffff',
-  padding: '0.1rem 0.35rem',
-  borderRadius: '3px',
-  fontWeight: '800',
-  letterSpacing: '0.5px',
-  textTransform: 'uppercase'
-};
-
 const usuarioStyle = {
   display: 'inline-flex',
   alignItems: 'center',
@@ -224,7 +194,7 @@ const avatarStyle = {
   height: '30px',
   minWidth: '30px',
   borderRadius: '50%',
-  background: 'linear-gradient(135deg, #ff7a00, #a43cff)',
+  background: '#ff6b00',
   color: '#ffffff',
   fontSize: '13px',
   fontWeight: '800'
@@ -255,10 +225,10 @@ const modalStyle = {
   width: '100%',
   maxWidth: '430px',
   padding: '32px 26px',
-  borderRadius: '16px',
-  border: '1px solid #49334c',
-  background: '#1b1722',
-  boxShadow: '0 20px 70px rgba(0, 0, 0, 0.5)',
+  borderRadius: '12px',
+  border: '1px solid #2b2b2b',
+  background: '#161616',
+  boxShadow: '0 20px 70px rgba(0, 0, 0, 0.6)',
   textAlign: 'center'
 };
 
@@ -270,8 +240,8 @@ const modalIconStyle = {
   height: '58px',
   margin: '0 auto 18px',
   borderRadius: '50%',
-  background: 'rgba(255, 122, 0, 0.12)',
-  color: '#ff7a00',
+  background: 'rgba(255, 107, 0, 0.14)',
+  color: '#ff6b00',
   fontSize: '30px',
   fontWeight: '700'
 };
@@ -285,7 +255,7 @@ const modalTitleStyle = {
 
 const modalDescriptionStyle = {
   margin: '0 0 26px',
-  color: '#bcb4c4',
+  color: '#aaa',
   fontSize: '14px',
   lineHeight: 1.7
 };
@@ -299,8 +269,8 @@ const modalActionsStyle = {
 const cancelarStyle = {
   flex: 1,
   padding: '13px 12px',
-  border: '1px solid #655a6e',
-  borderRadius: '8px',
+  border: '1px solid #383838',
+  borderRadius: '6px',
   background: 'transparent',
   color: '#ffffff',
   fontWeight: '700',
@@ -311,9 +281,9 @@ const confirmarStyle = {
   flex: 1,
   padding: '13px 12px',
   border: 'none',
-  borderRadius: '8px',
-  background: '#ff7a00',
-  color: '#151015',
+  borderRadius: '6px',
+  background: '#ff6b00',
+  color: '#ffffff',
   fontWeight: '800',
   cursor: 'pointer'
 };

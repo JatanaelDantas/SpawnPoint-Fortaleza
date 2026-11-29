@@ -1,0 +1,333 @@
+.perfil-page {
+  min-height: 100vh;
+  background-color: #121212;
+  color: #ffffff;
+  padding: 116px 32px 56px;
+}
+
+.perfil-container {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.perfil-hero {
+  background: linear-gradient(145deg, #181818 0%, #141414 100%);
+  border: 1px solid #2e2e2e;
+  border-radius: 14px;
+  padding: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.perfil-identidade {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.perfil-avatar-bloco {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.perfil-avatar-frame {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background-color: #ff6b00;
+  color: #ffffff;
+  font-size: 36px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 3px solid rgba(255, 107, 0, 0.55);
+  box-shadow: 0 0 0 4px rgba(255, 107, 0, 0.12);
+}
+
+.perfil-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.perfil-foto-acoes {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.perfil-btn-foto {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid #ff6b00;
+  background-color: rgba(255, 107, 0, 0.14);
+  color: #ff9447;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.perfil-btn-foto:hover {
+  background-color: #ff6b00;
+  color: #ffffff;
+}
+
+.perfil-btn-foto-remover {
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid #3a3a3a;
+  background-color: transparent;
+  color: #bdbdbd;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.perfil-btn-foto-remover:hover {
+  border-color: #ff6b00;
+  color: #ffffff;
+}
+
+.perfil-badge {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  background-color: rgba(255, 107, 0, 0.16);
+  color: #ff8c3b;
+  border: 1px solid rgba(255, 107, 0, 0.4);
+  margin-bottom: 10px;
+}
+
+.perfil-identidade h1 {
+  margin: 0 0 6px;
+  font-size: 34px;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1.15;
+}
+
+.perfil-email {
+  margin: 0 0 8px;
+  color: #b8b8b8;
+  font-size: 16px;
+}
+
+.perfil-meta-linha {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.perfil-tag-foco {
+  color: #ff9447;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.perfil-tag-zona {
+  color: #d4d4d4;
+  font-size: 14px;
+  background-color: #202020;
+  border: 1px solid #333;
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+
+.perfil-acoes-topo {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.perfil-resumo-rapido {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 18px;
+}
+
+.perfil-mini-card {
+  background-color: #161616;
+  border: 1px solid #2b2b2b;
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.perfil-mini-card span {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #aaa;
+}
+
+.perfil-mini-card strong {
+  font-size: 28px;
+  font-weight: 800;
+  color: #ff6b00;
+}
+
+.perfil-btn-primario {
+  padding: 13px 20px;
+  border-radius: 8px;
+  border: none;
+  background-color: #ff6b00;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 15px;
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.2s ease;
+}
+
+.perfil-btn-primario:hover {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+
+.perfil-btn-secundario {
+  padding: 13px 20px;
+  border-radius: 8px;
+  border: 1px solid #3c3c3c;
+  background-color: #1c1c1c;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.perfil-btn-secundario:hover {
+  border-color: #ff6b00;
+  background-color: rgba(255, 107, 0, 0.08);
+}
+
+.perfil-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 24px;
+}
+
+.perfil-card {
+  background-color: #161616;
+  border: 1px solid #2b2b2b;
+  border-radius: 14px;
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.perfil-card h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.perfil-card p {
+  margin: 0;
+  color: #b5b5b5;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.perfil-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.perfil-campo label {
+  font-size: 14px;
+  font-weight: 700;
+  color: #f0f0f0;
+}
+
+.perfil-campo input,
+.perfil-campo select {
+  padding: 12px 15px;
+  border-radius: 8px;
+  border: 1px solid #363636;
+  background-color: #111111;
+  color: #ffffff;
+  font-size: 15px;
+  font-family: inherit;
+  outline: none;
+}
+
+.perfil-campo input:focus,
+.perfil-campo select:focus {
+  border-color: #ff6b00;
+}
+
+.perfil-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.perfil-lista-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background-color: #111111;
+  border: 1px solid #282828;
+  font-size: 15px;
+  color: #f2f2f2;
+}
+
+.perfil-btn-remover {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 85, 85, 0.45);
+  background-color: rgba(255, 85, 85, 0.14);
+  color: #ff8585;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.perfil-btn-remover:hover {
+  background-color: #ff5555;
+  color: #ffffff;
+}
+
+.perfil-feedback {
+  padding: 14px 18px;
+  border-radius: 10px;
+  background-color: rgba(255, 107, 0, 0.14);
+  border: 1px solid rgba(255, 107, 0, 0.5);
+  color: #ffc196;
+  font-size: 15px;
+  font-weight: 600;
+}
