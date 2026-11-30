@@ -1,3 +1,4 @@
+
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 import {
@@ -5,6 +6,7 @@ import {
   excluirUsuarioAdmin,
   listarUsuariosAdmin,
 } from "../../services/admin";
+import { listarEventosPublicos } from "../../services/eventos";
 import "./Dashboard.css";
 
 export default function Dashboard() {
@@ -22,10 +24,12 @@ export default function Dashboard() {
     totalEventosAtivos: 0,
   });
   const [usuarios, setUsuarios] = useState([]);
+  const [eventos, setEventos] = useState([]);
   const [filtroTipo, setFiltroTipo] = useState("TODOS");
   const [busca, setBusca] = useState("");
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
+  const [erroEventos, setErroEventos] = useState("");
   const [feedback, setFeedback] = useState("");
   const [usuarioParaExcluir, setUsuarioParaExcluir] = useState(null);
   const [excluindo, setExcluindo] = useState(false);
@@ -44,6 +48,8 @@ export default function Dashboard() {
   const carregarDados = useCallback(async () => {
     setCarregando(true);
     setErro("");
+    setErroEventos("");
+
     try {
       const [dadosResumo, listaUsuarios] = await Promise.all([
         buscarResumoAdmin(),
@@ -86,6 +92,14 @@ export default function Dashboard() {
       setUsuarios(usuariosArray);
     } catch (err) {
       setErro(err.message || "Erro ao carregar dados do painel administrativo.");
+    }
+
+    try {
+      const listaEventos = await listarEventosPublicos();
+      setEventos(Array.isArray(listaEventos) ? listaEventos : []);
+    } catch (err) {
+      setEventos([]);
+      setErroEventos(err.message || "Não foi possível carregar os eventos.");
     } finally {
       setCarregando(false);
     }
@@ -100,6 +114,18 @@ export default function Dashboard() {
       (u) => (u.tipoUsuario || u.role || u.tipo) === "COMPANY"
     );
   }, [usuarios]);
+
+  const eventosAtivos = useMemo(() => {
+    const agora = new Date();
+
+    return eventos
+      .filter((evento) => {
+        if (!evento.dataHora) return false;
+        const data = new Date(evento.dataHora);
+        return !Number.isNaN(data.getTime()) && data > agora;
+      })
+      .sort((a, b) => new Date(a.dataHora) - new Date(b.dataHora));
+  }, [eventos]);
 
   const usuariosFiltrados = useMemo(() => {
     const termo = busca.trim().toLowerCase();
@@ -171,7 +197,34 @@ export default function Dashboard() {
   function formatarTipoUsuario(tipo) {
     if (tipo === "COMPANY") return "Lojista";
     if (tipo === "ADMIN") return "Admin";
-    return "Usuário comum";
+    return "Player";
+  }
+
+  function formatarData(dataHora) {
+    if (!dataHora) return "Não informada";
+
+    const data = new Date(dataHora);
+
+    if (Number.isNaN(data.getTime())) {
+      return "Data inválida";
+    }
+
+    return data.toLocaleDateString("pt-BR");
+  }
+
+  function formatarHorario(dataHora) {
+    if (!dataHora) return "--:--";
+
+    const data = new Date(dataHora);
+
+    if (Number.isNaN(data.getTime())) {
+      return "--:--";
+    }
+
+    return data.toLocaleTimeString("pt-BR", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
   }
 
   const tituloPagina =
@@ -278,12 +331,51 @@ export default function Dashboard() {
           <div className="admin-ferramentas">
             <h2>Eventos ativos</h2>
           </div>
-          <p className="admin-estado">
-            Total de eventos ativos no resumo: <strong>{resumo.totalEventosAtivos}</strong>.
-            {resumo.totalEventosAtivos === 0
-              ? " Nenhum evento ativo cadastrado até o momento."
-              : " A listagem detalhada de eventos pode ser conectada ao endpoint de eventos no backend."}
-          </p>
+
+          {erroEventos && (
+            <div className="admin-alerta-erro" role="alert">
+              {erroEventos}
+            </div>
+          )}
+
+          {carregando ? (
+            <p className="admin-estado">Carregando eventos...</p>
+          ) : eventosAtivos.length === 0 ? (
+            <p className="admin-estado">
+              Nenhum evento futuro cadastrado no momento.
+            </p>
+          ) : (
+            <div className="admin-tabela-wrapper">
+              <table className="admin-tabela">
+                <thead>
+                  <tr>
+                    <th>Evento</th>
+                    <th>Data</th>
+                    <th>Horário</th>
+                    <th>Local</th>
+                    <th>Formato</th>
+                    <th>Vagas</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {eventosAtivos.map((evento) => (
+                    <tr key={evento.id}>
+                      <td>{evento.jogo || evento.titulo || "Sem título"}</td>
+                      <td>{formatarData(evento.dataHora)}</td>
+                      <td>{formatarHorario(evento.dataHora)}</td>
+                      <td>{evento.local || "Não informado"}</td>
+                      <td>{evento.formato || "Não informado"}</td>
+                      <td>
+                        {evento.vagas != null
+                          ? `${evento.vagasOcupadas ?? 0}/${evento.vagas}`
+                          : "Não informado"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
       )}
 
@@ -323,7 +415,9 @@ export default function Dashboard() {
         {carregando ? (
           <p className="admin-estado">Carregando usuários...</p>
         ) : usuariosFiltrados.length === 0 ? (
-          <p className="admin-estado">Nenhum usuário encontrado para o filtro atual.</p>
+          <p className="admin-estado">
+            Nenhum usuário encontrado para o filtro atual.
+          </p>
         ) : (
           <div className="admin-tabela-wrapper">
             <table className="admin-tabela">
@@ -339,6 +433,7 @@ export default function Dashboard() {
                 {usuariosFiltrados.map((usuario) => {
                   const tipo =
                     usuario.tipoUsuario || usuario.role || usuario.tipo || "USER";
+
                   return (
                     <tr key={usuario.id}>
                       <td>{usuario.nome || usuario.nomeCompleto || "Sem nome"}</td>

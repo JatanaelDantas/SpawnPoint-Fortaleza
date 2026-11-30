@@ -1,3 +1,4 @@
+
 import React from 'react';
 import {
   BrowserRouter,
@@ -28,11 +29,25 @@ import Configuracoes from './pages/Empresa/Configuracoes';
 import PerfilLayout from './layouts/PerfilLayout';
 import PerfilLojista from './pages/Empresa/PerfilLojista';
 
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { AuthModal } from './components/AuthModal';
 
 import './App.css';
 import 'leaflet/dist/leaflet.css';
+
+function RotaAdmin({ children }) {
+  const { user, isAuthenticated } = useAuth();
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (user?.tipo !== 'ADMIN') {
+    return <Navigate to="/" replace />;
+  }
+
+  return children;
+}
 
 function App() {
   return (
@@ -57,7 +72,14 @@ function App() {
 
           <Route path="/onboarding" element={<Onboarding />} />
 
-          <Route path="/admin" element={<AdminLayout />}>
+          <Route
+            path="/admin"
+            element={
+              <RotaAdmin>
+                <AdminLayout />
+              </RotaAdmin>
+            }
+          >
             <Route index element={<Dashboard />} />
             <Route path="companies" element={<Dashboard />} />
             <Route path="players" element={<Dashboard />} />

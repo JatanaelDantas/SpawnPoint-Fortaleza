@@ -1,6 +1,9 @@
-import React, { useState } from 'react';
+
+import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+
+const PREFIXO_PERFIL = 'spawnpoint_perfil';
 
 export default function BarraNavegacao() {
   const navigate = useNavigate();
@@ -14,19 +17,11 @@ export default function BarraNavegacao() {
   } = useAuth();
 
   const [confirmarSaida, setConfirmarSaida] = useState(false);
+  const [fotoPerfil, setFotoPerfil] = useState('');
 
-  const isActive = (path) =>
-    location.pathname === path ? 'active' : '';
-
-  const handlePerfilClick = () => {
-    navigate('/perfil');
-  };
-
-  const handleLogout = () => {
-    logout();
-    setConfirmarSaida(false);
-    navigate('/', { replace: true });
-  };
+  const identificador = user?.id != null
+    ? String(user.id)
+    : user?.email?.trim().toLowerCase();
 
   const nomeUsuario =
     user?.nome ||
@@ -37,7 +32,54 @@ export default function BarraNavegacao() {
   const inicialUsuario = nomeUsuario
     .trim()
     .charAt(0)
-    .toUpperCase();
+    .toUpperCase() || 'P';
+
+  useEffect(() => {
+    if (!isAuthenticated || !identificador) {
+      setFotoPerfil('');
+      return;
+    }
+
+    const chaveAvatar = `${PREFIXO_PERFIL}_${identificador}_avatar`;
+
+    const atualizarFoto = () => {
+      try {
+        setFotoPerfil(localStorage.getItem(chaveAvatar) || '');
+      } catch {
+        setFotoPerfil('');
+      }
+    };
+
+    atualizarFoto();
+
+    const aoAlterarStorage = (evento) => {
+      if (!evento.key || evento.key === chaveAvatar) {
+        atualizarFoto();
+      }
+    };
+
+    window.addEventListener('storage', aoAlterarStorage);
+    window.addEventListener('spawnpoint:avatar-atualizado', atualizarFoto);
+
+    return () => {
+      window.removeEventListener('storage', aoAlterarStorage);
+      window.removeEventListener('spawnpoint:avatar-atualizado', atualizarFoto);
+    };
+  }, [isAuthenticated, identificador]);
+
+  const isActive = (path) =>
+    location.pathname === path ? 'active' : '';
+
+  const handlePerfilClick = () => {
+    navigate('/perfil');
+  };
+
+  const handleLogout = () => {
+    logout();
+    setFotoPerfil('');
+    setConfirmarSaida(false);
+    navigate('/', { replace: true });
+  };
 
   return (
     <>
@@ -94,6 +136,7 @@ export default function BarraNavegacao() {
         >
           {!isAuthenticated ? (
             <button
+              type="button"
               onClick={openAuthModal}
               className="btn-outline-orange"
             >
@@ -103,14 +146,24 @@ export default function BarraNavegacao() {
             <>
               <span style={usuarioStyle} title={nomeUsuario}>
                 <span style={avatarStyle}>
-                  {inicialUsuario}
+                  {fotoPerfil ? (
+                    <img
+                      src={fotoPerfil}
+                      alt={`Foto de perfil de ${nomeUsuario}`}
+                      style={avatarImagemStyle}
+                    />
+                  ) : (
+                    inicialUsuario
+                  )}
                 </span>
+
                 <span style={nomeStyle}>
                   {nomeUsuario}
                 </span>
               </span>
 
               <button
+                type="button"
                 onClick={() => setConfirmarSaida(true)}
                 className="btn-outline-orange"
               >
@@ -182,7 +235,7 @@ export default function BarraNavegacao() {
 const usuarioStyle = {
   display: 'inline-flex',
   alignItems: 'center',
-  gap: '8px',
+  gap: '9px',
   minWidth: 0
 };
 
@@ -190,14 +243,23 @@ const avatarStyle = {
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
-  width: '30px',
-  height: '30px',
-  minWidth: '30px',
+  width: '42px',
+  height: '42px',
+  minWidth: '42px',
   borderRadius: '50%',
   background: '#ff6b00',
   color: '#ffffff',
-  fontSize: '13px',
-  fontWeight: '800'
+  fontSize: '17px',
+  fontWeight: '800',
+  overflow: 'hidden',
+  border: '2px solid #ff6b00'
+};
+
+const avatarImagemStyle = {
+  display: 'block',
+  width: '100%',
+  height: '100%',
+  objectFit: 'cover'
 };
 
 const nomeStyle = {

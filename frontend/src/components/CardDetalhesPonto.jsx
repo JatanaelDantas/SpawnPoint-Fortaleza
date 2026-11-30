@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
 
-const STORAGE_KEY_FAVS = 'spawnpoint_perfil_favoritos';
+import React, { useEffect, useState } from 'react';
+import { useAuth } from '../context/AuthContext';
 
 function formatarData(valor) {
   if (!valor) return '';
@@ -56,7 +56,7 @@ function normalizarFavorito(ponto) {
   const nicho =
     ponto.categoriaDetalhe ||
     String(ponto.categoria || '').replace(/_/g, ' ').trim() ||
-    (ponto.tipoItem === 'EVENTO' ? 'Evento' : 'Ponto Geek');
+    'Ponto Geek';
 
   return {
     id: montarChavePonto(ponto),
@@ -67,13 +67,36 @@ function normalizarFavorito(ponto) {
   };
 }
 
-function lerFavoritosStorage() {
+function lerFavoritosStorage(chave) {
+  if (!chave) return [];
+
   try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY_FAVS) || '[]');
+    const raw = JSON.parse(localStorage.getItem(chave) || '[]');
     return Array.isArray(raw) ? raw : [];
   } catch {
     return [];
   }
+}
+
+function mesmoFavorito(item, ponto, ehEvento) {
+  if (ehEvento) {
+    const nome = typeof item === 'string'
+      ? item
+      : item?.nome;
+
+    return nome === ponto.nome;
+  }
+
+  if (typeof item === 'string') {
+    return item === ponto.nome;
+  }
+
+  const chaveAtual = montarChavePonto(ponto);
+
+  return (
+    String(item?.id ?? '') === chaveAtual ||
+    (item?.nome && item.nome === ponto.nome)
+  );
 }
 
 function Campo({ titulo, children }) {
@@ -97,65 +120,86 @@ export default function CardDetalhesPonto({
   aoFavoritar,
   aoAvaliar
 }) {
+  const { user, isAuthenticated, requireAuth } = useAuth();
+
+  const identificador = isAuthenticated
+    ? user?.id != null
+      ? String(user.id)
+      : user?.email?.trim().toLowerCase()
+    : null;
+
+  const chaveFavoritos = identificador
+    ? `spawnpoint_perfil_${identificador}_favoritos`
+    : null;
+
+  const chaveEventos = identificador
+    ? `spawnpoint_perfil_${identificador}_eventos`
+    : null;
+
+  const ehEvento = ponto?.tipoItem === 'EVENTO';
+
+  const chaveStorage = ehEvento
+    ? chaveEventos
+    : chaveFavoritos;
+
   const [ehFavorito, setEhFavorito] = useState(false);
 
   useEffect(() => {
-    if (!ponto) {
+    if (!ponto || !chaveStorage) {
       setEhFavorito(false);
       return;
     }
 
-    const chaveAtual = montarChavePonto(ponto);
-    const lista = lerFavoritosStorage();
-    const existe = lista.some((item) => {
-      if (typeof item === 'string') {
-        return item === ponto.nome;
-      }
-      return (
-        String(item?.id ?? '') === chaveAtual ||
-        (item?.nome && item.nome === ponto.nome)
-      );
-    });
+    const lista = lerFavoritosStorage(chaveStorage);
+
+    const existe = lista.some((item) =>
+      mesmoFavorito(item, ponto, ehEvento)
+    );
 
     setEhFavorito(existe);
-  }, [ponto]);
+  }, [ponto, chaveStorage, ehEvento]);
 
   if (!ponto) return null;
 
-  const ehEvento = ponto.tipoItem === 'EVENTO';
   const ehEstabelecimento = ponto.tipoItem === 'ESTABELECIMENTO';
   const horarios = ehEstabelecimento ? obterHorarios(ponto) : [];
 
   function handleAlternarFavorito() {
-    const chaveAtual = montarChavePonto(ponto);
-    const lista = lerFavoritosStorage();
+    requireAuth(() => {
+      if (!chaveStorage) return;
 
-    const jaExiste = lista.some((item) => {
-      if (typeof item === 'string') {
-        return item === ponto.nome;
-      }
-      return (
-        String(item?.id ?? '') === chaveAtual ||
-        (item?.nome && item.nome === ponto.nome)
+      const lista = lerFavoritosStorage(chaveStorage);
+
+      const jaExiste = lista.some((item) =>
+        mesmoFavorito(item, ponto, ehEvento)
       );
+
+      const novaLista = jaExiste
+        ? lista.filter((item) =>
+            !mesmoFavorito(item, ponto, ehEvento)
+          )
+        : [
+            ...lista,
+            ehEvento
+              ? ponto.nome
+              : normalizarFavorito(ponto)
+          ];
+
+      try {
+        localStorage.setItem(
+          chaveStorage,
+          JSON.stringify(novaLista)
+        );
+
+        setEhFavorito(!jaExiste);
+
+        if (!jaExiste && typeof aoFavoritar === 'function') {
+          aoFavoritar(ponto, true);
+        }
+      } catch {
+        setEhFavorito(jaExiste);
+      }
     });
-
-    const novaLista = jaExiste
-      ? lista.filter((item) => {
-          if (typeof item === 'string') return item !== ponto.nome;
-          return (
-            String(item?.id ?? '') !== chaveAtual &&
-            item?.nome !== ponto.nome
-          );
-        })
-      : [...lista, normalizarFavorito(ponto)];
-
-    localStorage.setItem(STORAGE_KEY_FAVS, JSON.stringify(novaLista));
-    setEhFavorito(!jaExiste);
-
-    if (typeof aoFavoritar === 'function') {
-      aoFavoritar(ponto, !jaExiste);
-    }
   }
 
   return (

@@ -1,5 +1,7 @@
+
 package com.fortalgeek.backend.service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -12,6 +14,7 @@ import com.fortalgeek.backend.dto.AdminUsuarioResponse;
 import com.fortalgeek.backend.model.TipoUsuario;
 import com.fortalgeek.backend.model.Usuario;
 import com.fortalgeek.backend.repository.EmpresaRepository;
+import com.fortalgeek.backend.repository.EventoRepository;
 import com.fortalgeek.backend.repository.UsuarioRepository;
 
 @Service
@@ -19,12 +22,15 @@ public class AdminService {
 
     private final UsuarioRepository usuarioRepository;
     private final EmpresaRepository empresaRepository;
+    private final EventoRepository eventoRepository;
 
     public AdminService(
             UsuarioRepository usuarioRepository,
-            EmpresaRepository empresaRepository) {
+            EmpresaRepository empresaRepository,
+            EventoRepository eventoRepository) {
         this.usuarioRepository = usuarioRepository;
         this.empresaRepository = empresaRepository;
+        this.eventoRepository = eventoRepository;
     }
 
     @Transactional(readOnly = true)
@@ -39,9 +45,7 @@ public class AdminService {
                 .filter(u -> u.getTipo() == TipoUsuario.COMPANY)
                 .count();
 
-        // Se quiser buscar o número real do banco de eventos, injete o EventoRepository
-        // e substitua este 0 pelo método correspondente do seu repositório.
-        long totalEventosAtivos = 0L;
+        long totalEventosAtivos = eventoRepository.countByDataHoraAfter(LocalDateTime.now());
 
         return new AdminResumoResponse(
                 totalUsuariosComuns,
@@ -58,7 +62,9 @@ public class AdminService {
                         usuario.getId(),
                         usuario.getNome(),
                         usuario.getEmail(),
-                        usuario.getTipo() != null ? usuario.getTipo().name() : TipoUsuario.USER.name()
+                        usuario.getTipo() != null
+                                ? usuario.getTipo().name()
+                                : TipoUsuario.USER.name()
                 ))
                 .toList();
     }

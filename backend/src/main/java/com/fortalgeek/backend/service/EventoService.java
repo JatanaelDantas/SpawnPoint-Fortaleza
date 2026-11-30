@@ -3,10 +3,12 @@ package com.fortalgeek.backend.service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+
 import com.fortalgeek.backend.dto.EventoRequest;
 import com.fortalgeek.backend.dto.EventoResponse;
 import com.fortalgeek.backend.model.Empresa;
@@ -42,15 +44,19 @@ public class EventoService {
 
     @Transactional(readOnly = true)
     public List<EventoResponse> listarPublicos() {
-        return eventos.findAllByOrderByDataHoraAsc().stream()
-                .map(this::converter).toList();
+        return eventos.findByDataHoraAfterOrderByDataHoraAsc(LocalDateTime.now())
+                .stream()
+                .map(this::converter)
+                .toList();
     }
 
     @Transactional(readOnly = true)
     public List<EventoResponse> listarMeus(String email) {
         Empresa empresa = obterEmpresa(email);
         return eventos.findByEmpresaIdOrderByDataHoraAsc(empresa.getId())
-                .stream().map(this::converter).toList();
+                .stream()
+                .map(this::converter)
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -93,9 +99,11 @@ public class EventoService {
         if (evento.getDataHora() == null || !evento.getDataHora().isAfter(LocalDateTime.now())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "As inscrições deste evento estão encerradas.");
         }
+
         if (inscricoes.existsByEventoIdAndUsuarioId(id, usuario.getId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Você já está inscrito neste evento.");
         }
+
         if (evento.getVagas() == null || inscricoes.countByEventoId(id) >= evento.getVagas()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Não há vagas disponíveis.");
         }
@@ -123,6 +131,7 @@ public class EventoService {
 
         inscricoes.delete(inscricao);
         inscricoes.flush();
+
         return converter(evento);
     }
 
@@ -134,10 +143,12 @@ public class EventoService {
 
     private Evento buscarProprio(Long id, Empresa empresa) {
         Evento evento = buscarBloqueado(id);
+
         if (!evento.getEmpresa().getId().equals(empresa.getId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "Este evento pertence a outro lojista.");
         }
+
         return evento;
     }
 
@@ -160,6 +171,7 @@ public class EventoService {
 
     private Empresa obterEmpresa(String email) {
         Usuario usuario = obterUsuario(email, TipoUsuario.COMPANY);
+
         return empresas.findByUsuarioId(usuario.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT,
                         "Empresa não cadastrada."));
@@ -185,10 +197,12 @@ public class EventoService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Informe um total de vagas maior que zero.");
         }
+
         if (vagas < inscricoes.countByEventoId(evento.getId() == null ? -1L : evento.getId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "O total de vagas não pode ser menor que o número de inscritos.");
         }
+
         if (request.dataHora() == null
                 || (novo && !request.dataHora().isAfter(LocalDateTime.now()))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -209,15 +223,18 @@ public class EventoService {
 
     private String validarTexto(String valor, String campo, int limite, boolean obrigatorio) {
         String texto = valor == null ? "" : valor.trim();
+
         if ((obrigatorio && texto.isBlank()) || texto.length() > limite) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, campo + " inválido.");
         }
+
         return texto;
     }
 
     private EventoResponse converter(Evento evento) {
         Estabelecimento estabelecimento = estabelecimentos
                 .findByEmpresaId(evento.getEmpresa().getId()).orElse(null);
+
         long ocupadas = inscricoes.countByEventoId(evento.getId());
 
         return new EventoResponse(
