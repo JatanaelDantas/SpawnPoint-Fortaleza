@@ -11,11 +11,18 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.fortalgeek.backend.dto.AdminResumoResponse;
 import com.fortalgeek.backend.dto.AdminUsuarioResponse;
+import com.fortalgeek.backend.model.Empresa;
+import com.fortalgeek.backend.model.Evento;
+import com.fortalgeek.backend.model.PerfilJogador;
 import com.fortalgeek.backend.model.TipoUsuario;
 import com.fortalgeek.backend.model.Usuario;
 import com.fortalgeek.backend.repository.EmpresaRepository;
+import com.fortalgeek.backend.repository.EstabelecimentoRepository;
 import com.fortalgeek.backend.repository.EventoRepository;
+import com.fortalgeek.backend.repository.PerfilJogadorRepository;
 import com.fortalgeek.backend.repository.UsuarioRepository;
+
+import jakarta.persistence.EntityManager;
 
 @Service
 public class AdminService {
@@ -23,14 +30,23 @@ public class AdminService {
     private final UsuarioRepository usuarioRepository;
     private final EmpresaRepository empresaRepository;
     private final EventoRepository eventoRepository;
+    private final EstabelecimentoRepository estabelecimentoRepository;
+    private final PerfilJogadorRepository perfilJogadorRepository;
+    private final EntityManager entityManager;
 
     public AdminService(
             UsuarioRepository usuarioRepository,
             EmpresaRepository empresaRepository,
-            EventoRepository eventoRepository) {
+            EventoRepository eventoRepository,
+            EstabelecimentoRepository estabelecimentoRepository,
+            PerfilJogadorRepository perfilJogadorRepository,
+            EntityManager entityManager) {
         this.usuarioRepository = usuarioRepository;
         this.empresaRepository = empresaRepository;
         this.eventoRepository = eventoRepository;
+        this.estabelecimentoRepository = estabelecimentoRepository;
+        this.perfilJogadorRepository = perfilJogadorRepository;
+        this.entityManager = entityManager;
     }
 
     @Transactional(readOnly = true)
@@ -45,7 +61,8 @@ public class AdminService {
                 .filter(u -> u.getTipo() == TipoUsuario.COMPANY)
                 .count();
 
-        long totalEventosAtivos = eventoRepository.countByDataHoraAfter(LocalDateTime.now());
+        long totalEventosAtivos =
+                eventoRepository.countByDataHoraAfter(LocalDateTime.now());
 
         return new AdminResumoResponse(
                 totalUsuariosComuns,
@@ -84,11 +101,82 @@ public class AdminService {
             );
         }
 
+        excluirInscricoesDoUsuario(usuarioId);
+
         if (usuario.getTipo() == TipoUsuario.COMPANY) {
-            empresaRepository.findByUsuarioId(usuario.getId())
-                    .ifPresent(empresaRepository::delete);
+            excluirDadosDaEmpresa(usuarioId);
         }
 
+        excluirPerfilJogador(usuarioId);
+        excluirTokensRecuperacao(usuarioId);
+
         usuarioRepository.delete(usuario);
+        usuarioRepository.flush();
+    }
+
+    private void excluirInscricoesDoUsuario(Long usuarioId) {
+        entityManager.createQuery(
+                "delete from InscricaoEvento i where i.usuario.id = :usuarioId"
+        )
+                .setParameter("usuarioId", usuarioId)
+                .executeUpdate();
+    }
+
+    private void excluirDadosDaEmpresa(Long usuarioId) {
+        Empresa empresa = empresaRepository.findByUsuarioId(usuarioId)
+                .orElse(null);
+
+        if (empresa == null) {
+            return;
+        }
+
+        List<Evento> eventos =
+                eventoRepository.findByEmpresaIdOrderByDataHoraAsc(
+                        empresa.getId()
+                );
+
+        for (Evento evento : eventos) {
+            entityManager.createQuery(
+                    "delete from InscricaoEvento i where i.evento.id = :eventoId"
+            )
+                    .setParameter("eventoId", evento.getId())
+                    .executeUpdate();
+
+            eventoRepository.delete(evento);
+        }
+
+        eventoRepository.flush();
+
+        estabelecimentoRepository.findByEmpresaId(empresa.getId())
+                .ifPresent(estabelecimentoRepository::delete);
+
+        estabelecimentoRepository.flush();
+
+        empresaRepository.delete(empresa);
+        empresaRepository.flush();
+    }
+
+    private void excluirPerfilJogador(Long usuarioId) {
+        PerfilJogador perfil = perfilJogadorRepository
+                .findByUsuarioId(usuarioId)
+                .orElse(null);
+
+        if (perfil == null) {
+            return;
+        }
+
+        perfil.getInteresses().clear();
+
+        perfilJogadorRepository.saveAndFlush(perfil);
+        perfilJogadorRepository.delete(perfil);
+        perfilJogadorRepository.flush();
+    }
+
+    private void excluirTokensRecuperacao(Long usuarioId) {
+        entityManager.createQuery(
+                "delete from TokenRecuperacaoSenha t where t.usuario.id = :usuarioId"
+        )
+                .setParameter("usuarioId", usuarioId)
+                .executeUpdate();
     }
 }

@@ -1,0 +1,59 @@
+
+.perfil-seguranca {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.perfil-seguranca-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.perfil-seguranca-cabecalho p {
+  margin-bottom: 0;
+}
+
+.perfil-seguranca-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 480px;
+}
+
+.perfil-seguranca-form .perfil-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.perfil-seguranca-form input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.perfil-seguranca-form button {
+  align-self: flex-start;
+}
+
+.perfil-seguranca-erro,
+.perfil-seguranca-sucesso {
+  padding: 12px 14px;
+  border-radius: 8px;
+  margin: 0;
+}
+
+.perfil-seguranca-erro {
+  color: #ffb0a9;
+  background: rgba(214, 55, 55, 0.12);
+  border: 1px solid rgba(214, 55, 55, 0.4);
+}
+
+.perfil-seguranca-sucesso {
+  color: #a4e6ba;
+  background: rgba(38, 153, 85, 0.12);
+  border: 1px solid rgba(38, 153, 85, 0.4);
+}

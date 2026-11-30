@@ -7,7 +7,9 @@ const AUTH_URL = `${API_URL}/api/auth`;
 const ONBOARDING_URL = `${API_URL}/api/onboarding`;
 const API_BASE_URL = `${API_URL}/api`;
 
-async function tratarResposta(res) {
+const EVENTO_SESSAO_EXPIRADA = 'spawnpoint:sessao-expirada';
+
+async function tratarResposta(res, autenticada = false) {
   if (res.ok) {
     if (res.status === 204) return null;
     return res.json();
@@ -35,11 +37,18 @@ async function tratarResposta(res) {
     }
   }
 
-  if (res.status === 401) {
-    localStorage.removeItem('token');
+  if (autenticada && res.status === 401) {
+    window.dispatchEvent(
+      new Event(EVENTO_SESSAO_EXPIRADA)
+    );
+
+    mensagem = 'Sua sessão expirou. Entre novamente.';
   }
 
-  throw new Error(mensagem);
+  const erro = new Error(mensagem);
+  erro.status = res.status;
+
+  throw erro;
 }
 
 export const login = async (dados) => {
@@ -80,7 +89,7 @@ export const buscarStatusOnboarding = async () => {
     }
   });
 
-  return tratarResposta(res);
+  return tratarResposta(res, true);
 };
 
 export const concluirOnboarding = async (dados) => {
@@ -99,7 +108,7 @@ export const concluirOnboarding = async (dados) => {
     body: JSON.stringify(dados)
   });
 
-  return tratarResposta(res);
+  return tratarResposta(res, true);
 };
 
 export const listarLocais = async () => {

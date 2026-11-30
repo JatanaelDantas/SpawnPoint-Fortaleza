@@ -12,9 +12,9 @@ export default function PerfilLayout() {
   const estabelecimento = useEstabelecimentoPreview();
 
   const nomeLoja = [
-    estabelecimento?.nome,
     user?.nomeFantasia,
-    user?.nome_fantasia
+    user?.nome_fantasia,
+    estabelecimento?.nome
   ].find((valor) => typeof valor === 'string' && valor.trim())?.trim() || '';
 
   const iniciais = nomeLoja

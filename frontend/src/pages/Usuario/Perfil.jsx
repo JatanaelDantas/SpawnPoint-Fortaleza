@@ -3,11 +3,13 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import BarraNavegacao from '../../components/BarraNavegacao';
+import { alterarMinhaSenha } from '../../services/conta';
 import {
   listarEventosPublicos,
   listarMinhasInscricoes
 } from '../../services/eventos';
 import './Perfil.css';
+import './PerfilSeguranca.css';
 
 const PREFIXO_PERFIL = 'spawnpoint_perfil';
 
@@ -54,6 +56,177 @@ function obterLocalEvento(evento) {
     evento?.local;
 
   return typeof local === 'string' ? local : '';
+}
+
+function SegurancaConta() {
+  const [aberto, setAberto] = useState(false);
+  const [senhas, setSenhas] = useState({
+    senhaAtual: '',
+    novaSenha: '',
+    confirmarSenha: ''
+  });
+  const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState('');
+  const [sucesso, setSucesso] = useState('');
+
+  function atualizarSenha(evento) {
+    const { name, value } = evento.target;
+
+    setSenhas((anterior) => ({
+      ...anterior,
+      [name]: value
+    }));
+    setErro('');
+    setSucesso('');
+  }
+
+  function alternarFormulario() {
+    if (salvando) return;
+
+    setAberto((anterior) => !anterior);
+    setSenhas({
+      senhaAtual: '',
+      novaSenha: '',
+      confirmarSenha: ''
+    });
+    setErro('');
+    setSucesso('');
+  }
+
+  async function salvarSenha(evento) {
+    evento.preventDefault();
+
+    if (salvando) return;
+
+    setErro('');
+    setSucesso('');
+
+    if (!senhas.senhaAtual || !senhas.novaSenha || !senhas.confirmarSenha) {
+      setErro('Preencha todos os campos de senha.');
+      return;
+    }
+
+    if (senhas.novaSenha.length < 8) {
+      setErro('A nova senha deve conter pelo menos 8 caracteres.');
+      return;
+    }
+
+    if (senhas.novaSenha !== senhas.confirmarSenha) {
+      setErro('A confirmação da nova senha não confere.');
+      return;
+    }
+
+    if (senhas.novaSenha === senhas.senhaAtual) {
+      setErro('A nova senha deve ser diferente da senha atual.');
+      return;
+    }
+
+    setSalvando(true);
+
+    try {
+      await alterarMinhaSenha(senhas);
+      setSenhas({
+        senhaAtual: '',
+        novaSenha: '',
+        confirmarSenha: ''
+      });
+      setAberto(false);
+      setSucesso('Sua senha foi alterada com sucesso.');
+    } catch (falha) {
+      setErro(falha.message || 'Não foi possível alterar a senha.');
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  return (
+    <section className="perfil-card perfil-seguranca">
+      <div className="perfil-seguranca-cabecalho">
+        <div>
+          <h2>Segurança da conta</h2>
+          <p>Atualize sua senha para manter sua conta protegida.</p>
+        </div>
+
+        <button
+          type="button"
+          className="perfil-btn-secundario"
+          onClick={alternarFormulario}
+          disabled={salvando}
+          aria-expanded={aberto}
+        >
+          {aberto ? 'Cancelar' : 'Alterar senha'}
+        </button>
+      </div>
+
+      {sucesso && (
+        <p className="perfil-seguranca-sucesso" role="status">
+          {sucesso}
+        </p>
+      )}
+
+      {erro && (
+        <p className="perfil-seguranca-erro" role="alert">
+          {erro}
+        </p>
+      )}
+
+      {aberto && (
+        <form className="perfil-seguranca-form" onSubmit={salvarSenha}>
+          <div className="perfil-campo">
+            <label htmlFor="player-senha-atual">Senha atual</label>
+            <input
+              id="player-senha-atual"
+              name="senhaAtual"
+              type="password"
+              autoComplete="current-password"
+              value={senhas.senhaAtual}
+              onChange={atualizarSenha}
+              required
+              disabled={salvando}
+            />
+          </div>
+
+          <div className="perfil-campo">
+            <label htmlFor="player-nova-senha">Nova senha</label>
+            <input
+              id="player-nova-senha"
+              name="novaSenha"
+              type="password"
+              autoComplete="new-password"
+              value={senhas.novaSenha}
+              onChange={atualizarSenha}
+              minLength={8}
+              required
+              disabled={salvando}
+            />
+          </div>
+
+          <div className="perfil-campo">
+            <label htmlFor="player-confirmar-senha">Confirmar nova senha</label>
+            <input
+              id="player-confirmar-senha"
+              name="confirmarSenha"
+              type="password"
+              autoComplete="new-password"
+              value={senhas.confirmarSenha}
+              onChange={atualizarSenha}
+              minLength={8}
+              required
+              disabled={salvando}
+            />
+          </div>
+
+          <button
+            type="submit"
+            className="perfil-btn-primario"
+            disabled={salvando}
+          >
+            {salvando ? 'Salvando...' : 'Salvar nova senha'}
+          </button>
+        </form>
+      )}
+    </section>
+  );
 }
 
 export default function Perfil() {
@@ -866,6 +1039,8 @@ function PerfilConteudo({ identificador }) {
               </ul>
             </div>
           </div>
+
+          <SegurancaConta />
         </div>
       </main>
     </>

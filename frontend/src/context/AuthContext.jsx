@@ -1,3 +1,4 @@
+
 import React, {
   createContext,
   useContext,
@@ -10,6 +11,18 @@ import { buscarMinhaConta } from '../services/conta';
 const AuthContext = createContext(null);
 
 const STORAGE_USER = 'spawnpoint_user';
+const EVENTO_PREVIA = 'spawnpoint:estabelecimento-preview';
+const EVENTO_SESSAO_EXPIRADA = 'spawnpoint:sessao-expirada';
+
+function notificarTrocaDeConta() {
+  window.dispatchEvent(new Event(EVENTO_PREVIA));
+}
+
+function limparDadosDaSessao() {
+  localStorage.removeItem('token');
+  localStorage.removeItem('tipoUsuario');
+  localStorage.removeItem(STORAGE_USER);
+}
 
 function tipoFromStorage(usuario) {
   return localStorage.getItem('tipoUsuario') || usuario?.tipo || null;
@@ -52,6 +65,31 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(carregarUsuario);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
 
+  const logout = useCallback(() => {
+    limparDadosDaSessao();
+    setUser(null);
+    setIsAuthModalOpen(false);
+    notificarTrocaDeConta();
+  }, []);
+
+  useEffect(() => {
+    function tratarSessaoExpirada() {
+      logout();
+    }
+
+    window.addEventListener(
+      EVENTO_SESSAO_EXPIRADA,
+      tratarSessaoExpirada
+    );
+
+    return () => {
+      window.removeEventListener(
+        EVENTO_SESSAO_EXPIRADA,
+        tratarSessaoExpirada
+      );
+    };
+  }, [logout]);
+
   useEffect(() => {
     if (!user || !localStorage.getItem('token')) return;
 
@@ -80,21 +118,21 @@ export const AuthProvider = ({ children }) => {
 
           return completo;
         });
+
+        notificarTrocaDeConta();
       })
       .catch((erro) => {
-        if (!ativo || (erro.status !== 401 && erro.status !== 403)) return;
+        if (!ativo || (erro.status !== 401 && erro.status !== 403)) {
+          return;
+        }
 
-        localStorage.removeItem('token');
-        localStorage.removeItem('tipoUsuario');
-        localStorage.removeItem(STORAGE_USER);
-
-        setUser(null);
+        logout();
       });
 
     return () => {
       ativo = false;
     };
-  }, [user?.email, user?.tipo]);
+  }, [user?.email, user?.tipo, logout]);
 
   const isAuthenticated = Boolean(
     user && localStorage.getItem('token')
@@ -142,15 +180,7 @@ export const AuthProvider = ({ children }) => {
 
     setUser(usuario);
     setIsAuthModalOpen(false);
-  }, []);
-
-  const logout = useCallback(() => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('tipoUsuario');
-    localStorage.removeItem(STORAGE_USER);
-
-    setUser(null);
-    setIsAuthModalOpen(false);
+    notificarTrocaDeConta();
   }, []);
 
   const openAuthModal = useCallback(() => {

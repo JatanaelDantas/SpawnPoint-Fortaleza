@@ -11,7 +11,7 @@ import L from 'leaflet';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 import {
-  carregarEstabelecimentoPreview,
+  removerEstabelecimentoPreview,
   salvarEstabelecimentoPreview
 } from '../../utils/estabelecimentoPreview';
 import {
@@ -193,20 +193,10 @@ function Campo({
 }
 
 export default function MeuEstabelecimento() {
-  const [form, setForm] = useState(() => {
-    const salvo = carregarEstabelecimentoPreview() || {};
-
-    return {
-      ...FORMULARIO_VAZIO,
-      ...salvo,
-      horarios: DIAS.map((dia, indice) => ({
-        ...HORARIOS_INICIAIS[indice],
-        ...(Array.isArray(salvo.horarios)
-          ? salvo.horarios.find((item) => item.dia === dia.id) || {}
-          : {})
-      }))
-    };
-  });
+  const [form, setForm] = useState(() => ({
+    ...FORMULARIO_VAZIO,
+    horarios: HORARIOS_INICIAIS.map((item) => ({ ...item }))
+  }));
 
   const [buscando, setBuscando] = useState(false);
   const [buscandoCEP, setBuscandoCEP] = useState(false);
@@ -236,7 +226,7 @@ export default function MeuEstabelecimento() {
 
         setCadastroExistente(Boolean(dados?.id));
 
-        if (dados) {
+        if (dados?.id) {
           setForm({
             ...FORMULARIO_VAZIO,
             ...dados,
@@ -251,6 +241,16 @@ export default function MeuEstabelecimento() {
           });
 
           salvarEstabelecimentoPreview(dados);
+        } else {
+          setForm({
+            ...FORMULARIO_VAZIO,
+            horarios: HORARIOS_INICIAIS.map((item) => ({ ...item }))
+          });
+          setModoManual(false);
+          setLocalEncontrado('');
+          setResultados([]);
+          setIntervaloAplicado(null);
+          removerEstabelecimentoPreview();
         }
       })
       .catch((erroConsulta) => {
