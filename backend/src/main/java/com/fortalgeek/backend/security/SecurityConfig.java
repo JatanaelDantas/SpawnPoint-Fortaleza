@@ -1,8 +1,11 @@
 
 package com.fortalgeek.backend.security;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -24,9 +27,13 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final String frontendUrl;
 
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
+    public SecurityConfig(
+            JwtAuthenticationFilter jwtAuthenticationFilter,
+            @Value("${app.frontend-url:http://localhost:5173}") String frontendUrl) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.frontendUrl = frontendUrl;
     }
 
     @Bean
@@ -149,12 +156,29 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(Arrays.asList(
+        List<String> allowedOrigins = new ArrayList<>(Arrays.asList(
                 "http://localhost:5173",
                 "http://127.0.0.1:5173",
                 "http://192.168.0.8:5173",
                 "http://192.168.0.9:5173"
         ));
+
+        if (frontendUrl != null && !frontendUrl.isBlank()) {
+            String productionOrigin = frontendUrl.trim();
+
+            while (productionOrigin.endsWith("/")) {
+                productionOrigin = productionOrigin.substring(
+                        0,
+                        productionOrigin.length() - 1
+                );
+            }
+
+            if (!allowedOrigins.contains(productionOrigin)) {
+                allowedOrigins.add(productionOrigin);
+            }
+        }
+
+        configuration.setAllowedOrigins(allowedOrigins);
 
         configuration.setAllowedMethods(Arrays.asList(
                 "GET",
