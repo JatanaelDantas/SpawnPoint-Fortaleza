@@ -1,43 +1,47 @@
 
 package com.fortalgeek.backend.service;
 
+import java.util.Map;
+
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
 
 @Service
 public class EmailService {
 
-    private final JavaMailSender mailSender;
+    private final RestClient restClient;
+    private final String apiKey;
     private final String remetente;
     private final String frontendUrl;
 
     public EmailService(
-            JavaMailSender mailSender,
-            @Value("${spring.mail.username:}") String remetente,
+            @Value("${brevo.api-key:}") String apiKey,
+            @Value("${brevo.remetente:spawnpointfortaleza.suporte@gmail.com}")
+            String remetente,
             @Value("${app.frontend-url:http://localhost:5173}")
             String frontendUrl) {
-        this.mailSender = mailSender;
+
+        this.apiKey = apiKey;
         this.remetente = remetente;
         this.frontendUrl = frontendUrl.replaceAll("/+$", "");
+
+        this.restClient = RestClient.builder()
+                .baseUrl("https://api.brevo.com/v3")
+                .build();
     }
 
     public void enviarRecuperacaoSenha(String destinatario, String token) {
-        if (remetente.isBlank()) {
+        if (apiKey.isBlank()) {
             throw new IllegalStateException(
-                    "O e-mail do sistema não está configurado."
+                    "A chave de API do Brevo não está configurada."
             );
         }
 
         String link = frontendUrl + "/redefinir-senha?token=" + token;
 
-        SimpleMailMessage mensagem = new SimpleMailMessage();
-
-        mensagem.setFrom(remetente);
-        mensagem.setTo(destinatario);
-        mensagem.setSubject("SpawnPoint Fortaleza - Recuperação de senha");
-        mensagem.setText(
+        String mensagem =
                 "Olá!\n\n"
                 + "Recebemos uma solicitação para redefinir sua senha "
                 + "no SpawnPoint Fortaleza.\n\n"
@@ -48,9 +52,26 @@ public class EmailService {
                 + "ser utilizado uma vez.\n\n"
                 + "Se você não solicitou a recuperação, "
                 + "ignore este e-mail.\n\n"
-                + "Equipe SpawnPoint Fortaleza"
+                + "Equipe SpawnPoint Fortaleza";
+
+        Map<String, Object> corpo = Map.of(
+                "sender", Map.of(
+                        "name", "SpawnPoint Fortaleza",
+                        "email", remetente
+                ),
+                "to", new Object[]{
+                        Map.of("email", destinatario)
+                },
+                "subject", "SpawnPoint Fortaleza - Recuperação de senha",
+                "textContent", mensagem
         );
 
-        mailSender.send(mensagem);
+        restClient.post()
+                .uri("/smtp/email")
+                .header("api-key", apiKey)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(corpo)
+                .retrieve()
+                .toBodilessEntity();
     }
 }
