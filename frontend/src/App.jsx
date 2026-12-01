@@ -24,7 +24,7 @@ import LojistaLayout from './layouts/LojistaLayout';
 import VisaoGeral from './pages/Empresa/VisaoGeral';
 import MeuEstabelecimento from './pages/Empresa/MeuEstabelecimento';
 import MeusEventos from './pages/Empresa/MeusEventos';
-import Configuracoes from './pages/Empresa/Configuracoes';
+import Avaliacoes from './pages/Empresa/Avaliacoes';
 
 import PerfilLayout from './layouts/PerfilLayout';
 import PerfilLojista from './pages/Empresa/PerfilLojista';
@@ -43,6 +43,20 @@ function RotaAdmin({ children }) {
   }
 
   if (user?.tipo !== 'ADMIN') {
+    return <Navigate to="/" replace />;
+  }
+
+  return children;
+}
+
+function RotaLojista({ children }) {
+  const { user, isAuthenticated } = useAuth();
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (user?.tipo !== 'COMPANY') {
     return <Navigate to="/" replace />;
   }
 
@@ -85,7 +99,14 @@ function App() {
             <Route path="players" element={<Dashboard />} />
           </Route>
 
-          <Route path="/lojista" element={<LojistaLayout />}>
+          <Route
+            path="/lojista"
+            element={
+              <RotaLojista>
+                <LojistaLayout />
+              </RotaLojista>
+            }
+          >
             <Route index element={<VisaoGeral />} />
 
             <Route
@@ -104,17 +125,29 @@ function App() {
             />
 
             <Route
+              path="avaliacoes"
+              element={<Avaliacoes />}
+            />
+
+            <Route
               path="estatisticas"
               element={<Navigate to="/lojista/visao-geral" replace />}
             />
 
             <Route
               path="configuracoes"
-              element={<Configuracoes />}
+              element={<Navigate to="/lojista/visao-geral" replace />}
             />
           </Route>
 
-          <Route path="/lojista/perfil" element={<PerfilLayout />}>
+          <Route
+            path="/lojista/perfil"
+            element={
+              <RotaLojista>
+                <PerfilLayout />
+              </RotaLojista>
+            }
+          >
             <Route index element={<PerfilLojista />} />
           </Route>
 

@@ -67,6 +67,16 @@ export default function BarraNavegacao() {
     };
   }, [isAuthenticated, identificador]);
 
+  useEffect(() => {
+    const abrirConfirmacao = () => setConfirmarSaida(true);
+
+    window.addEventListener('spawnpoint:confirmar-saida', abrirConfirmacao);
+
+    return () => {
+      window.removeEventListener('spawnpoint:confirmar-saida', abrirConfirmacao);
+    };
+  }, []);
+
   const isActive = (path) =>
     location.pathname === path ? 'active' : '';
 
@@ -117,13 +127,6 @@ export default function BarraNavegacao() {
           >
             EVENTOS
           </button>
-
-          <button
-            className={isActive('/perfil')}
-            onClick={handlePerfilClick}
-          >
-            PERFIL
-          </button>
         </nav>
 
         <div
@@ -143,33 +146,31 @@ export default function BarraNavegacao() {
               ENTRAR
             </button>
           ) : (
-            <>
-              <span style={usuarioStyle} title={nomeUsuario}>
-                <span style={avatarStyle}>
-                  {fotoPerfil ? (
-                    <img
-                      src={fotoPerfil}
-                      alt={`Foto de perfil de ${nomeUsuario}`}
-                      style={avatarImagemStyle}
-                    />
-                  ) : (
-                    inicialUsuario
-                  )}
-                </span>
-
-                <span style={nomeStyle}>
-                  {nomeUsuario}
-                </span>
+            <button
+              type="button"
+              onClick={handlePerfilClick}
+              className="spawnpoint-avatar-botao"
+              title={`Abrir perfil de ${nomeUsuario}`}
+              aria-label={`Abrir perfil de ${nomeUsuario}`}
+              aria-current={
+                location.pathname === '/perfil'
+                  ? 'page'
+                  : undefined
+              }
+              style={avatarBotaoStyle}
+            >
+              <span style={avatarStyle}>
+                {fotoPerfil ? (
+                  <img
+                    src={fotoPerfil}
+                    alt=""
+                    style={avatarImagemStyle}
+                  />
+                ) : (
+                  inicialUsuario
+                )}
               </span>
-
-              <button
-                type="button"
-                onClick={() => setConfirmarSaida(true)}
-                className="btn-outline-orange"
-              >
-                SAIR
-              </button>
-            </>
+            </button>
           )}
         </div>
       </header>
@@ -232,13 +233,6 @@ export default function BarraNavegacao() {
   );
 }
 
-const usuarioStyle = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: '9px',
-  minWidth: 0
-};
-
 const avatarStyle = {
   display: 'inline-flex',
   alignItems: 'center',
@@ -260,16 +254,6 @@ const avatarImagemStyle = {
   width: '100%',
   height: '100%',
   objectFit: 'cover'
-};
-
-const nomeStyle = {
-  color: '#ffffff',
-  fontSize: '0.85rem',
-  fontWeight: '700',
-  maxWidth: '110px',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap'
 };
 
 const modalOverlayStyle = {
@@ -347,5 +331,16 @@ const confirmarStyle = {
   background: '#ff6b00',
   color: '#ffffff',
   fontWeight: '800',
+  cursor: 'pointer'
+};
+
+const avatarBotaoStyle = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  padding: 0,
+  background: 'transparent',
+  border: 'none',
+  borderRadius: '50%',
   cursor: 'pointer'
 };

@@ -17,6 +17,36 @@ const FORM_INICIAL = {
   confirmarSenha: ''
 };
 
+function somenteNumeros(valor) {
+  return String(valor || '').replace(/\D/g, '');
+}
+
+function formatarCnpj(valor) {
+  const numeros = somenteNumeros(valor).slice(0, 14);
+
+  return numeros
+    .replace(/^(\d{2})(\d)/, '$1.$2')
+    .replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
+    .replace(/\.(\d{3})(\d)/, '.$1/$2')
+    .replace(/(\d{4})(\d)/, '$1-$2');
+}
+
+function formatarTelefone(valor) {
+  const numeros = somenteNumeros(valor).slice(0, 11);
+
+  if (!numeros) return '';
+
+  if (numeros.length <= 2) {
+    return `(${numeros}`;
+  }
+
+  if (numeros.length <= 7) {
+    return `(${numeros.slice(0, 2)}) ${numeros.slice(2)}`;
+  }
+
+  return `(${numeros.slice(0, 2)}) ${numeros.slice(2, 7)}-${numeros.slice(7)}`;
+}
+
 export default function Register() {
   const navigate = useNavigate();
   const { login: iniciarSessao } = useAuth();
@@ -31,9 +61,19 @@ export default function Register() {
   });
 
   const atualizar = (campo, valor) => {
+    let novoValor = valor;
+
+    if (campo === 'cnpj') {
+      novoValor = formatarCnpj(valor);
+    }
+
+    if (campo === 'telefone') {
+      novoValor = formatarTelefone(valor);
+    }
+
     setFormData(anterior => ({
       ...anterior,
-      [campo]: valor
+      [campo]: novoValor
     }));
   };
 
@@ -81,15 +121,22 @@ export default function Register() {
       return;
     }
 
-    if (
-      tipo === 'COMPANY' &&
-      formData.cnpj.replace(/\D/g, '').length !== 14
-    ) {
-      setToast({
-        msg: 'O CNPJ precisa conter 14 dígitos.',
-        type: 'error'
-      });
-      return;
+    if (tipo === 'COMPANY') {
+      if (somenteNumeros(formData.cnpj).length !== 14) {
+        setToast({
+          msg: 'O CNPJ precisa conter exatamente 14 números.',
+          type: 'error'
+        });
+        return;
+      }
+
+      if (somenteNumeros(formData.telefone).length !== 11) {
+        setToast({
+          msg: 'O telefone precisa conter exatamente 11 números.',
+          type: 'error'
+        });
+        return;
+      }
     }
 
     const email = formData.email.trim();
@@ -103,8 +150,8 @@ export default function Register() {
 
     if (tipo === 'COMPANY') {
       payload.nomeFantasia = formData.nomeFantasia.trim();
-      payload.cnpj = formData.cnpj.replace(/\D/g, '');
-      payload.telefone = formData.telefone.trim();
+      payload.cnpj = somenteNumeros(formData.cnpj);
+      payload.telefone = somenteNumeros(formData.telefone);
     }
 
     setCarregando(true);
@@ -292,22 +339,26 @@ export default function Register() {
                     }
                     placeholder="00.000.000/0000-00"
                     maxLength={18}
+                    autoComplete="off"
                     required
                   />
                 </div>
 
                 <div className="sp-login-field">
                   <label htmlFor="register-telefone">
-                    Telefone
+                    Celular com DDD
                   </label>
                   <input
                     id="register-telefone"
                     type="tel"
+                    inputMode="numeric"
                     value={formData.telefone}
                     onChange={e =>
                       atualizar('telefone', e.target.value)
                     }
                     placeholder="(85) 99999-9999"
+                    maxLength={15}
+                    autoComplete="tel-national"
                     required
                   />
                 </div>

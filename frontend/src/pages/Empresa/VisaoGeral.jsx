@@ -1,9 +1,10 @@
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { buscarMeuEstabelecimento } from "../../services/estabelecimentos";
 import { listarMeusEventos } from "../../services/eventos";
+import { listarAvaliacoesMeuEstabelecimento } from "../../services/avaliacoes";
 import "./VisaoGeral.css";
 
 const DIAS = [
@@ -13,7 +14,7 @@ const DIAS = [
   { id: "quinta", nome: "Quinta-feira", curto: "Qui" },
   { id: "sexta", nome: "Sexta-feira", curto: "Sex" },
   { id: "sabado", nome: "Sábado", curto: "Sáb" },
-  { id: "domingo", nome: "Domingo", curto: "Dom" },
+  { id: "domingo", nome: "Domingo", curto: "Dom" }
 ];
 
 const CATEGORIAS = {
@@ -25,7 +26,7 @@ const CATEGORIAS = {
   LANCHONETE: "Lanchonete temática",
   CAFETERIA: "Cafeteria temática",
   BAR_TEMATICO: "Bar temático",
-  OUTROS: "Outros",
+  OUTROS: "Outros"
 };
 
 function Icone({ tipo, tamanho = 20 }) {
@@ -38,7 +39,7 @@ function Icone({ tipo, tamanho = 20 }) {
     strokeWidth: 1.8,
     strokeLinecap: "round",
     strokeLinejoin: "round",
-    "aria-hidden": true,
+    "aria-hidden": true
   };
 
   const icones = {
@@ -99,7 +100,7 @@ function Icone({ tipo, tamanho = 20 }) {
         <path d="M6 8h12a4 4 0 0 1 4 4l-1 5a3 3 0 0 1-5 1l-2-2h-4l-2 2a3 3 0 0 1-5-1l-1-5a4 4 0 0 1 4-4Z" />
         <path d="M7 11v5M4.5 13.5h5M16 12h.01M19 14h.01" />
       </>
-    ),
+    )
   };
 
   return <svg {...propriedades}>{icones[tipo] || icones.store}</svg>;
@@ -117,7 +118,7 @@ function HorariosFuncionamento({ estabelecimento }) {
       ...dia,
       aberto: Boolean(horario?.aberto),
       abertura: horario?.abertura || "",
-      fechamento: horario?.fechamento || "",
+      fechamento: horario?.fechamento || ""
     };
   });
 
@@ -172,7 +173,9 @@ function normalizarLink(valor, tipo) {
     const numero = texto.replace(/\D/g, "");
     if (!numero) return "";
 
-    const completo = numero.startsWith("55") ? numero : `55${numero}`;
+    const completo = numero.startsWith("55")
+      ? numero
+      : `55${numero}`;
 
     return `https://wa.me/${completo}`;
   }
@@ -212,7 +215,7 @@ function CartaoEvento({ evento }) {
         display: "flex",
         flexDirection: "column",
         gap: "15px",
-        minWidth: 0,
+        minWidth: 0
       }}
     >
       <div
@@ -221,7 +224,7 @@ function CartaoEvento({ evento }) {
           justifyContent: "space-between",
           alignItems: "flex-start",
           gap: "12px",
-          flexWrap: "wrap",
+          flexWrap: "wrap"
         }}
       >
         <div className="vg-card-header" style={{ marginBottom: 0 }}>
@@ -252,7 +255,7 @@ function CartaoEvento({ evento }) {
           alignItems: "center",
           gap: "9px",
           color: "#c5bfca",
-          fontSize: "14px",
+          fontSize: "14px"
         }}
       >
         <Icone tipo="clock" tamanho={17} />
@@ -266,7 +269,7 @@ function CartaoEvento({ evento }) {
             alignItems: "center",
             gap: "9px",
             color: "#c5bfca",
-            fontSize: "14px",
+            fontSize: "14px"
           }}
         >
           <Icone tipo="map" tamanho={17} />
@@ -282,7 +285,7 @@ function CartaoEvento({ evento }) {
           justifyContent: "space-between",
           alignItems: "center",
           gap: "10px",
-          flexWrap: "wrap",
+          flexWrap: "wrap"
         }}
       >
         <span
@@ -292,7 +295,7 @@ function CartaoEvento({ evento }) {
             gap: "8px",
             color: "#f8f7fa",
             fontWeight: 700,
-            fontSize: "14px",
+            fontSize: "14px"
           }}
         >
           <Icone tipo="users" tamanho={17} />
@@ -314,7 +317,7 @@ function CartaoEvento({ evento }) {
           height: "8px",
           borderRadius: "999px",
           background: "#302a33",
-          overflow: "hidden",
+          overflow: "hidden"
         }}
       >
         <div
@@ -322,7 +325,7 @@ function CartaoEvento({ evento }) {
             width: `${percentual}%`,
             height: "100%",
             background: "#ff7a00",
-            borderRadius: "999px",
+            borderRadius: "999px"
           }}
         />
       </div>
@@ -335,72 +338,166 @@ export default function VisaoGeral() {
 
   const [estabelecimento, setEstabelecimento] = useState(null);
   const [eventos, setEventos] = useState([]);
+  const [avaliacoes, setAvaliacoes] = useState([]);
 
   const [carregandoEstabelecimento, setCarregandoEstabelecimento] = useState(true);
   const [carregandoEventos, setCarregandoEventos] = useState(true);
+  const [carregandoAvaliacoes, setCarregandoAvaliacoes] = useState(false);
 
   const [erroEstabelecimento, setErroEstabelecimento] = useState("");
   const [erroEventos, setErroEventos] = useState("");
+  const [erroAvaliacoes, setErroAvaliacoes] = useState("");
+
+  const [tentativa, setTentativa] = useState(0);
+
+  const tentarNovamente = useCallback(() => {
+    setTentativa((anterior) => anterior + 1);
+  }, []);
 
   useEffect(() => {
     let ativo = true;
 
-    buscarMeuEstabelecimento()
-      .then((dados) => {
-        if (ativo) setEstabelecimento(dados);
-      })
-      .catch((falha) => {
-        if (ativo) {
-          setErroEstabelecimento(
-            falha.message || "Não foi possível carregar o estabelecimento."
-          );
-        }
-      })
-      .finally(() => {
-        if (ativo) setCarregandoEstabelecimento(false);
-      });
+    async function carregarDados() {
+      setCarregandoEstabelecimento(true);
+      setCarregandoEventos(true);
+      setCarregandoAvaliacoes(false);
 
-    listarMeusEventos()
-      .then((dados) => {
-        if (!Array.isArray(dados)) {
-          throw new Error("A API retornou uma lista de eventos inválida.");
-        }
+      setErroEstabelecimento("");
+      setErroEventos("");
+      setErroAvaliacoes("");
 
-        if (ativo) setEventos(dados);
-      })
-      .catch((falha) => {
-        if (ativo) {
-          setErroEventos(
-            falha.message || "Não foi possível carregar os eventos."
-          );
-        }
-      })
-      .finally(() => {
-        if (ativo) setCarregandoEventos(false);
-      });
+      setEstabelecimento(null);
+      setEventos([]);
+      setAvaliacoes([]);
+
+      const consultaEstabelecimento = buscarMeuEstabelecimento()
+        .then(async (dados) => {
+          if (!ativo) return;
+
+          setEstabelecimento(dados);
+
+          if (!dados?.id) {
+            setAvaliacoes([]);
+            setCarregandoAvaliacoes(false);
+            return;
+          }
+
+          setCarregandoAvaliacoes(true);
+
+          try {
+            const resposta = await listarAvaliacoesMeuEstabelecimento();
+
+            const lista = Array.isArray(resposta)
+              ? resposta
+              : Array.isArray(resposta?.avaliacoes)
+                ? resposta.avaliacoes
+                : resposta?.content;
+
+            if (!Array.isArray(lista)) {
+              throw new Error(
+                "A API retornou avaliações em formato inválido."
+              );
+            }
+
+            if (ativo) {
+              setAvaliacoes(lista);
+            }
+          } catch (falha) {
+            if (ativo) {
+              setErroAvaliacoes(
+                falha.message ||
+                "Não foi possível carregar as avaliações."
+              );
+            }
+          } finally {
+            if (ativo) {
+              setCarregandoAvaliacoes(false);
+            }
+          }
+        })
+        .catch((falha) => {
+          if (ativo) {
+            setErroEstabelecimento(
+              falha.message ||
+              "Não foi possível carregar o estabelecimento."
+            );
+          }
+        })
+        .finally(() => {
+          if (ativo) {
+            setCarregandoEstabelecimento(false);
+          }
+        });
+
+      const consultaEventos = listarMeusEventos()
+        .then((dados) => {
+          if (!Array.isArray(dados)) {
+            throw new Error(
+              "A API retornou uma lista de eventos inválida."
+            );
+          }
+
+          if (ativo) {
+            setEventos(dados);
+          }
+        })
+        .catch((falha) => {
+          if (ativo) {
+            setErroEventos(
+              falha.message ||
+              "Não foi possível carregar os eventos."
+            );
+          }
+        })
+        .finally(() => {
+          if (ativo) {
+            setCarregandoEventos(false);
+          }
+        });
+
+      await Promise.allSettled([
+        consultaEstabelecimento,
+        consultaEventos
+      ]);
+    }
+
+    carregarDados();
 
     return () => {
       ativo = false;
     };
-  }, []);
+  }, [tentativa, user?.id, user?.email]);
+
+  const totalAvaliacoes = avaliacoes.length;
+
+  const mediaAvaliacoes = totalAvaliacoes
+    ? avaliacoes.reduce(
+        (soma, avaliacao) => soma + (Number(avaliacao.nota) || 0),
+        0
+      ) / totalAvaliacoes
+    : 0;
 
   const nomeUsuario =
     user?.nome ||
+    user?.nomeFantasia ||
     user?.name ||
     user?.username ||
     "";
 
-  const temEstabelecimento = Boolean(estabelecimento?.nome?.trim());
+  const temEstabelecimento = Boolean(estabelecimento?.id);
 
   const agora = Date.now();
 
   const eventosAtivos = eventos
-    .filter((evento) =>
-      evento.dataHora &&
-      new Date(evento.dataHora).getTime() > agora
+    .filter(
+      (evento) =>
+        evento.dataHora &&
+        new Date(evento.dataHora).getTime() > agora
     )
-    .sort((a, b) =>
-      new Date(a.dataHora).getTime() - new Date(b.dataHora).getTime()
+    .sort(
+      (a, b) =>
+        new Date(a.dataHora).getTime() -
+        new Date(b.dataHora).getTime()
     );
 
   const enderecoPrincipal = [
@@ -425,21 +522,36 @@ export default function VisaoGeral() {
     {
       tipo: "instagram",
       titulo: "Instagram",
-      valor: estabelecimento?.instagram,
+      valor: estabelecimento?.instagram
     },
     {
       tipo: "phone",
       titulo: "WhatsApp",
       valor: estabelecimento?.whatsapp,
-      linkTipo: "whatsapp",
+      linkTipo: "whatsapp"
     },
     {
       tipo: "globe",
       titulo: "Site",
       valor: estabelecimento?.site,
-      linkTipo: "site",
-    },
-  ].filter((item) => item.valor?.trim());
+      linkTipo: "site"
+    }
+  ].filter((item) => String(item.valor || "").trim());
+
+  const mostrarErro = (titulo, mensagem) => (
+    <section className="vg-empty-state" role="alert">
+      <h3>{titulo}</h3>
+      <p>{mensagem}</p>
+      <button
+        type="button"
+        className="vg-primary-button"
+        onClick={tentarNovamente}
+        style={{ cursor: "pointer" }}
+      >
+        Tentar novamente
+      </button>
+    </section>
+  );
 
   return (
     <div className="visao-geral-container">
@@ -447,8 +559,8 @@ export default function VisaoGeral() {
         <div>
           <h1 className="vg-page-title">Visão geral</h1>
           <p className="vg-greeting">
-            Olá{nomeUsuario ? `, ${nomeUsuario}` : ""}! Acompanhe as informações
-            do seu estabelecimento.
+            Olá{nomeUsuario ? `, ${nomeUsuario}` : ""}!
+            Acompanhe as informações do seu estabelecimento.
           </p>
         </div>
 
@@ -466,16 +578,52 @@ export default function VisaoGeral() {
         </Link>
       </header>
 
+      {!carregandoEstabelecimento &&
+        !erroEstabelecimento &&
+        !temEstabelecimento && (
+          <section
+            className="vg-empty-state"
+            role="status"
+            style={{
+              marginBottom: "32px",
+              borderColor: "rgba(255, 122, 0, 0.35)"
+            }}
+          >
+            <span className="vg-empty-icon">
+              <Icone tipo="store" tamanho={32} />
+            </span>
+
+            <h3>Seu estabelecimento ainda não foi configurado</h3>
+
+            <p>
+              Sua conta comercial já está criada. Agora falta
+              cadastrar as informações do estabelecimento,
+              como categoria, descrição, endereço e horários
+              de funcionamento, para que ele apareça no radar.
+            </p>
+
+            <Link
+              to="/lojista/meu-estabelecimento"
+              className="vg-primary-button"
+            >
+              Configurar meu estabelecimento
+            </Link>
+          </section>
+        )}
+
       <div className="vg-section-heading">
         <div>
           <h2>Eventos ativos</h2>
           <p>
-            Acompanhe seus próximos eventos e as vagas reservadas
-            pelos jogadores.
+            Acompanhe seus próximos eventos e as vagas
+            reservadas pelos jogadores.
           </p>
         </div>
 
-        <Link to="/lojista/meus-eventos" className="vg-header-action">
+        <Link
+          to="/lojista/meus-eventos"
+          className="vg-header-action"
+        >
           Gerenciar eventos
         </Link>
       </div>
@@ -485,10 +633,10 @@ export default function VisaoGeral() {
           <p>Carregando eventos do servidor...</p>
         </section>
       ) : erroEventos ? (
-        <section className="vg-empty-state" role="alert">
-          <h3>Não foi possível carregar seus eventos</h3>
-          <p>{erroEventos}</p>
-        </section>
+        mostrarErro(
+          "Não foi possível carregar seus eventos",
+          erroEventos
+        )
       ) : eventosAtivos.length === 0 ? (
         <section className="vg-empty-state">
           <span className="vg-empty-icon">
@@ -510,31 +658,172 @@ export default function VisaoGeral() {
           </Link>
         </section>
       ) : (
-        <>
-          <p className="vg-metricas-aviso">
-            {eventosAtivos.length} evento(s) futuro(s) cadastrado(s).
-            As vagas são atualizadas conforme as inscrições no banco.
-          </p>
-
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))",
-              gap: "18px",
-              marginBottom: "36px",
-            }}
-          >
-            {eventosAtivos.map((evento) => (
-              <CartaoEvento key={evento.id} evento={evento} />
-            ))}
-          </div>
-        </>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns:
+              "repeat(auto-fit, minmax(min(100%, 300px), 1fr))",
+            gap: "18px",
+            marginBottom: "36px"
+          }}
+        >
+          {eventosAtivos.map((evento) => (
+            <CartaoEvento key={evento.id} evento={evento} />
+          ))}
+        </div>
       )}
 
-      <div className="vg-section-heading" style={{ marginTop: "32px" }}>
+      <div
+        className="vg-section-heading"
+        style={{ marginTop: "32px" }}
+      >
+        <div>
+          <h2>Avaliações dos jogadores</h2>
+          <p>
+            Confira como os jogadores estão avaliando
+            seu estabelecimento.
+          </p>
+        </div>
+
+        <Link
+          to="/lojista/avaliacoes"
+          className="vg-header-action"
+        >
+          Ver avaliações
+        </Link>
+      </div>
+
+      {carregandoEstabelecimento ? (
+        <section className="vg-empty-state" role="status">
+          <p>Verificando cadastro do estabelecimento...</p>
+        </section>
+      ) : erroEstabelecimento ? (
+        <section className="vg-empty-state">
+          <h3>Avaliações indisponíveis</h3>
+          <p>
+            Não foi possível verificar o cadastro do estabelecimento.
+          </p>
+        </section>
+      ) : !temEstabelecimento ? (
+        <section className="vg-empty-state">
+          <span className="vg-empty-icon">
+            <Icone tipo="users" tamanho={32} />
+          </span>
+
+          <h3>Ainda não há avaliações</h3>
+
+          <p>
+            Primeiro, cadastre seu estabelecimento.
+            Depois que ele estiver disponível para os
+            jogadores, as avaliações recebidas aparecerão aqui.
+          </p>
+
+          <Link
+            to="/lojista/meu-estabelecimento"
+            className="vg-primary-button"
+          >
+            Cadastrar estabelecimento
+          </Link>
+        </section>
+      ) : carregandoAvaliacoes ? (
+        <section className="vg-empty-state" role="status">
+          <p>Carregando avaliações do servidor...</p>
+        </section>
+      ) : erroAvaliacoes ? (
+        mostrarErro(
+          "Não foi possível carregar as avaliações",
+          erroAvaliacoes
+        )
+      ) : (
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns:
+              "repeat(auto-fit, minmax(min(100%, 250px), 1fr))",
+            gap: "18px",
+            marginBottom: "36px"
+          }}
+        >
+          <section className="vg-card">
+            <div className="vg-card-header">
+              <span
+                className="vg-card-icon"
+                aria-hidden="true"
+              >
+                ★
+              </span>
+              <h3>Nota média</h3>
+            </div>
+
+            <div
+              style={{
+                color: "#ff9a00",
+                fontSize: "36px",
+                fontWeight: 800,
+                lineHeight: 1.2
+              }}
+            >
+              {totalAvaliacoes
+                ? mediaAvaliacoes.toLocaleString("pt-BR", {
+                    minimumFractionDigits: 1,
+                    maximumFractionDigits: 1
+                  })
+                : "—"}
+
+              <span
+                style={{
+                  color: "#aaa3b1",
+                  fontSize: "17px"
+                }}
+              >
+                {totalAvaliacoes ? " / 5" : ""}
+              </span>
+            </div>
+
+            <p className="vg-description">
+              {totalAvaliacoes
+                ? "Média das notas recebidas pelos jogadores."
+                : "Seu estabelecimento ainda não recebeu avaliações."}
+            </p>
+          </section>
+
+          <section className="vg-card">
+            <div className="vg-card-header">
+              <span className="vg-card-icon">
+                <Icone tipo="users" />
+              </span>
+              <h3>Total de avaliações</h3>
+            </div>
+
+            <div
+              style={{
+                color: "#f8f7fa",
+                fontSize: "36px",
+                fontWeight: 800,
+                lineHeight: 1.2
+              }}
+            >
+              {totalAvaliacoes}
+            </div>
+
+            <p className="vg-description">
+              {totalAvaliacoes === 1
+                ? "1 jogador avaliou seu estabelecimento."
+                : `${totalAvaliacoes} jogadores avaliaram seu estabelecimento.`}
+            </p>
+          </section>
+        </div>
+      )}
+
+      <div
+        className="vg-section-heading"
+        style={{ marginTop: "32px" }}
+      >
         <div>
           <h2>Meu estabelecimento</h2>
-          <p>Informações cadastradas para o seu espaço geek.</p>
+          <p>
+            Informações cadastradas para o seu espaço geek.
+          </p>
         </div>
       </div>
 
@@ -543,10 +832,10 @@ export default function VisaoGeral() {
           <p>Carregando estabelecimento do servidor...</p>
         </section>
       ) : erroEstabelecimento ? (
-        <section className="vg-empty-state" role="alert">
-          <h3>Não foi possível carregar seu estabelecimento</h3>
-          <p>{erroEstabelecimento}</p>
-        </section>
+        mostrarErro(
+          "Não foi possível carregar seu estabelecimento",
+          erroEstabelecimento
+        )
       ) : !temEstabelecimento ? (
         <section className="vg-empty-state">
           <span className="vg-empty-icon">
@@ -556,8 +845,8 @@ export default function VisaoGeral() {
           <h3>Nenhum estabelecimento cadastrado</h3>
 
           <p>
-            Preencha os dados da sua loja para visualizar o endereço,
-            os horários e os contatos aqui no painel.
+            Preencha os dados da sua loja para visualizar
+            o endereço, os horários e os contatos aqui no painel.
           </p>
 
           <Link
@@ -578,17 +867,18 @@ export default function VisaoGeral() {
             </div>
 
             <div className="vg-estabelecimento-top">
-              <h2>{estabelecimento.nome}</h2>
+              <h2>
+                {estabelecimento.nome ||
+                  user?.nomeFantasia ||
+                  user?.nome ||
+                  "Meu estabelecimento"}
+              </h2>
 
               <span className="vg-status-badge">
                 <span className="vg-status-dot" />
                 Publicado
               </span>
             </div>
-
-            <p className="vg-status-description">
-              Cadastro ativo, sem necessidade de aprovação administrativa.
-            </p>
 
             {categoria && (
               <span className="vg-category-tag">
@@ -628,9 +918,12 @@ export default function VisaoGeral() {
                 <p>CEP: {estabelecimento.cep}</p>
               )}
 
-              {!enderecoPrincipal && estabelecimento.bairro && (
-                <p>{estabelecimento.bairro} · Fortaleza - CE</p>
-              )}
+              {!enderecoPrincipal &&
+                estabelecimento.bairro && (
+                  <p>
+                    {estabelecimento.bairro} · Fortaleza - CE
+                  </p>
+                )}
             </div>
 
             {estabelecimento.jogos && (

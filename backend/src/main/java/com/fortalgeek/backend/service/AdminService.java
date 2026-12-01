@@ -1,4 +1,3 @@
-
 package com.fortalgeek.backend.service;
 
 import java.time.LocalDateTime;
@@ -16,6 +15,7 @@ import com.fortalgeek.backend.model.Evento;
 import com.fortalgeek.backend.model.PerfilJogador;
 import com.fortalgeek.backend.model.TipoUsuario;
 import com.fortalgeek.backend.model.Usuario;
+import com.fortalgeek.backend.repository.AvaliacaoEstabelecimentoRepository;
 import com.fortalgeek.backend.repository.EmpresaRepository;
 import com.fortalgeek.backend.repository.EstabelecimentoRepository;
 import com.fortalgeek.backend.repository.EventoRepository;
@@ -32,6 +32,7 @@ public class AdminService {
     private final EventoRepository eventoRepository;
     private final EstabelecimentoRepository estabelecimentoRepository;
     private final PerfilJogadorRepository perfilJogadorRepository;
+    private final AvaliacaoEstabelecimentoRepository avaliacaoRepository;
     private final EntityManager entityManager;
 
     public AdminService(
@@ -40,12 +41,14 @@ public class AdminService {
             EventoRepository eventoRepository,
             EstabelecimentoRepository estabelecimentoRepository,
             PerfilJogadorRepository perfilJogadorRepository,
+            AvaliacaoEstabelecimentoRepository avaliacaoRepository,
             EntityManager entityManager) {
         this.usuarioRepository = usuarioRepository;
         this.empresaRepository = empresaRepository;
         this.eventoRepository = eventoRepository;
         this.estabelecimentoRepository = estabelecimentoRepository;
         this.perfilJogadorRepository = perfilJogadorRepository;
+        this.avaliacaoRepository = avaliacaoRepository;
         this.entityManager = entityManager;
     }
 
@@ -102,6 +105,7 @@ public class AdminService {
         }
 
         excluirInscricoesDoUsuario(usuarioId);
+        excluirAvaliacoesDoUsuario(usuarioId);
 
         if (usuario.getTipo() == TipoUsuario.COMPANY) {
             excluirDadosDaEmpresa(usuarioId);
@@ -120,6 +124,16 @@ public class AdminService {
         )
                 .setParameter("usuarioId", usuarioId)
                 .executeUpdate();
+    }
+
+    private void excluirAvaliacoesDoUsuario(Long usuarioId) {
+        avaliacaoRepository.deleteByUsuarioId(usuarioId);
+        avaliacaoRepository.flush();
+    }
+
+    private void excluirAvaliacoesDoEstabelecimento(Long estabelecimentoId) {
+        avaliacaoRepository.deleteByEstabelecimentoId(estabelecimentoId);
+        avaliacaoRepository.flush();
     }
 
     private void excluirDadosDaEmpresa(Long usuarioId) {
@@ -148,7 +162,12 @@ public class AdminService {
         eventoRepository.flush();
 
         estabelecimentoRepository.findByEmpresaId(empresa.getId())
-                .ifPresent(estabelecimentoRepository::delete);
+                .ifPresent(estabelecimento -> {
+                    excluirAvaliacoesDoEstabelecimento(
+                            estabelecimento.getId()
+                    );
+                    estabelecimentoRepository.delete(estabelecimento);
+                });
 
         estabelecimentoRepository.flush();
 

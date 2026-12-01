@@ -331,3 +331,38 @@
   font-size: 15px;
   font-weight: 600;
 }
+
+
+.perfil-btn-sair-conta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 13px 19px;
+  border: 1px solid #444;
+  border-radius: 6px;
+  background: transparent;
+  color: #ccc;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.perfil-btn-sair-conta:hover {
+  color: #fff;
+  border-color: #ff7a00;
+  background: #2a2019;
+}
+
+.perfil-acoes-topo {
+  align-items: center;
+}
+
+@media (max-width: 600px) {
+  .perfil-btn-sair-conta {
+    width: 100%;
+  }
+}

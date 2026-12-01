@@ -1,5 +1,5 @@
-
 import React from 'react';
+import { useAvatarLojista } from '../utils/avatarLojista';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useEstabelecimentoPreview } from '../utils/estabelecimentoPreview';
@@ -10,6 +10,7 @@ export default function LojistaLayout() {
   const location = useLocation();
   const { user } = useAuth();
   const estabelecimento = useEstabelecimentoPreview();
+  const { foto } = useAvatarLojista(user);
 
   const nomeLoja = [
     user?.nomeFantasia,
@@ -79,7 +80,7 @@ export default function LojistaLayout() {
             title={nomeLoja || 'Perfil do lojista'}
             aria-label="Abrir perfil do lojista"
           >
-            <span className="spm-avatar">{iniciais}</span>
+            <span className="spm-avatar">{foto ? <img src={foto} alt="Foto do estabelecimento" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} /> : iniciais}</span>
           </Link>
         </div>
       </header>
@@ -114,11 +115,11 @@ export default function LojistaLayout() {
             </Link>
 
             <Link
-              to="/lojista/configuracoes"
-              className={`spm-side-link ${estaAtivo('/lojista/configuracoes') ? 'is-active' : ''}`}
-              aria-current={estaAtivo('/lojista/configuracoes') ? 'page' : undefined}
+              to="/lojista/avaliacoes"
+              className={`spm-side-link ${estaAtivo('/lojista/avaliacoes') ? 'is-active' : ''}`}
+              aria-current={estaAtivo('/lojista/avaliacoes') ? 'page' : undefined}
             >
-              Configurações
+              Avaliações
             </Link>
           </nav>
 

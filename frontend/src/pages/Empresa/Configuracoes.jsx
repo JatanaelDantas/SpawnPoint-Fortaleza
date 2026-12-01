@@ -1,43 +1,9 @@
-import React, { useState } from "react";
-import { useEstabelecimentoPreview } from "../../utils/estabelecimentoPreview";
+import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
+import { buscarMeuEstabelecimento } from "../../services/estabelecimentos";
+import { PREFERENCIAS_INICIAIS, carregarPreferenciasLojista, salvarPreferenciasLojista } from "../../utils/preferenciasLojista";
 import "./Configuracoes.css";
-
-const CHAVE_PREFERENCIAS = "spawnpoint_lojista_preferencias_preview";
-
-const PREFERENCIAS_INICIAIS = {
-  avisosInscricoes: true,
-  avisosEventos: true,
-  avisosNovidades: false,
-  mostrarResumoEventos: true,
-  confirmarExclusoes: true,
-};
-
-function carregarPreferencias() {
-  try {
-    const dados = sessionStorage.getItem(CHAVE_PREFERENCIAS);
-
-    if (!dados) {
-      return { ...PREFERENCIAS_INICIAIS };
-    }
-
-    const preferencias = JSON.parse(dados);
-
-    if (!preferencias || typeof preferencias !== "object") {
-      return { ...PREFERENCIAS_INICIAIS };
-    }
-
-    return {
-      ...PREFERENCIAS_INICIAIS,
-      ...Object.fromEntries(
-        Object.keys(PREFERENCIAS_INICIAIS)
-          .filter((chave) => typeof preferencias[chave] === "boolean")
-          .map((chave) => [chave, preferencias[chave]]),
-      ),
-    };
-  } catch {
-    return { ...PREFERENCIAS_INICIAIS };
-  }
-}
 
 function Icone({ tipo, tamanho = 20 }) {
   const icones = {
@@ -125,19 +91,37 @@ function OpcaoConfiguracao({
 }
 
 export default function Configuracoes() {
-  const estabelecimento = useEstabelecimentoPreview();
-
-  const [preferencias, setPreferencias] = useState(carregarPreferencias);
+  const { user } = useAuth();
+  const identificador = user?.id ?? user?.email ?? null;
+  const [preferencias, setPreferencias] = useState(() => carregarPreferenciasLojista(user));
   const [mensagem, setMensagem] = useState("");
   const [erro, setErro] = useState("");
   const [alterado, setAlterado] = useState(false);
+  const [estabelecimento, setEstabelecimento] = useState(null);
+  const [carregando, setCarregando] = useState(true);
+  const [erroEstabelecimento, setErroEstabelecimento] = useState("");
+
+  useEffect(() => {
+    setPreferencias(carregarPreferenciasLojista(user));
+    setAlterado(false);
+    setMensagem("");
+    setErro("");
+  }, [identificador]);
+
+  useEffect(() => {
+    let ativo = true;
+    setCarregando(true);
+    setErroEstabelecimento("");
+    setEstabelecimento(null);
+    buscarMeuEstabelecimento()
+      .then((dados) => { if (ativo) setEstabelecimento(dados); })
+      .catch((falha) => { if (ativo) setErroEstabelecimento(falha?.message || "Não foi possível consultar o estabelecimento."); })
+      .finally(() => { if (ativo) setCarregando(false); });
+    return () => { ativo = false; };
+  }, [identificador]);
 
   const atualizarPreferencia = (chave, valor) => {
-    setPreferencias((anterior) => ({
-      ...anterior,
-      [chave]: valor,
-    }));
-
+    setPreferencias((anterior) => ({ ...anterior, [chave]: valor }));
     setAlterado(true);
     setMensagem("");
     setErro("");
@@ -146,14 +130,12 @@ export default function Configuracoes() {
   const salvarPreferencias = () => {
     setMensagem("");
     setErro("");
-
     try {
-      sessionStorage.setItem(CHAVE_PREFERENCIAS, JSON.stringify(preferencias));
-
+      salvarPreferenciasLojista(user, preferencias);
       setAlterado(false);
-      setMensagem("Preferências salvas nesta aba do navegador.");
-    } catch {
-      setErro("Não foi possível salvar as preferências nesta aba.");
+      setMensagem("Preferências salvas neste navegador para sua conta.");
+    } catch (falha) {
+      setErro(falha?.message || "Não foi possível salvar as preferências.");
     }
   };
 
@@ -174,180 +156,88 @@ export default function Configuracoes() {
       <div className="cfg-content">
         <section className="cfg-card">
           <div className="cfg-card-header">
-            <span className="cfg-card-icon">
-              <Icone tipo="bell" />
-            </span>
-
-            <div>
-              <h2>Notificações</h2>
-              <p>Escolha quais avisos deseja receber futuramente.</p>
-            </div>
-          </div>
-
-          <div className="cfg-opcoes">
-            <OpcaoConfiguracao
-              titulo="Avisos de inscrições"
-              descricao="Preferência para notificações de novas inscrições nos seus eventos."
-              checked={preferencias.avisosInscricoes}
-              onChange={(valor) =>
-                atualizarPreferencia("avisosInscricoes", valor)
-              }
-            />
-
-            <OpcaoConfiguracao
-              titulo="Atualizações dos eventos"
-              descricao="Preferência para avisos sobre mudanças de status dos eventos."
-              checked={preferencias.avisosEventos}
-              onChange={(valor) => atualizarPreferencia("avisosEventos", valor)}
-            />
-
-            <OpcaoConfiguracao
-              titulo="Novidades do SpawnPoint"
-              descricao="Preferência para comunicados e novidades da plataforma."
-              checked={preferencias.avisosNovidades}
-              onChange={(valor) =>
-                atualizarPreferencia("avisosNovidades", valor)
-              }
-            />
-          </div>
-
-          <div className="cfg-card-nota">
-            <Icone tipo="info" tamanho={17} />
-
-            <span>
-              Essas opções registram somente suas preferências locais. O envio
-              de notificações será implementado com o backend.
-            </span>
-          </div>
-        </section>
-
-        <section className="cfg-card">
-          <div className="cfg-card-header">
-            <span className="cfg-card-icon">
-              <Icone tipo="settings" />
-            </span>
-
+            <span className="cfg-card-icon"><Icone tipo="settings" /></span>
             <div>
               <h2>Preferências do painel</h2>
-              <p>Defina como deseja utilizar a área do lojista.</p>
+              <p>Escolha como deseja utilizar a área do lojista.</p>
             </div>
           </div>
-
           <div className="cfg-opcoes">
             <OpcaoConfiguracao
               titulo="Mostrar resumo dos eventos"
-              descricao="Preferência de exibição para o resumo de eventos no painel."
+              descricao="Exibir os próximos eventos na Visão Geral."
               checked={preferencias.mostrarResumoEventos}
-              onChange={(valor) =>
-                atualizarPreferencia("mostrarResumoEventos", valor)
-              }
+              onChange={(valor) => atualizarPreferencia("mostrarResumoEventos", valor)}
             />
-
             <OpcaoConfiguracao
               titulo="Confirmar exclusões"
-              descricao="Preferência para solicitar confirmação antes de excluir rascunhos."
+              descricao="Solicitar confirmação antes de excluir um evento."
               checked={preferencias.confirmarExclusoes}
-              onChange={(valor) =>
-                atualizarPreferencia("confirmarExclusoes", valor)
-              }
+              onChange={(valor) => atualizarPreferencia("confirmarExclusoes", valor)}
             />
-          </div>
-
-          <div className="cfg-card-nota">
-            <Icone tipo="info" tamanho={17} />
-
-            <span>
-              As preferências ficam registradas, mas ainda não modificam o
-              comportamento das outras páginas.
-            </span>
           </div>
         </section>
 
         <section className="cfg-card">
           <div className="cfg-card-header">
-            <span className="cfg-card-icon">
-              <Icone tipo="store" />
-            </span>
-
+            <span className="cfg-card-icon"><Icone tipo="store" /></span>
             <div>
               <h2>Estabelecimento vinculado</h2>
-              <p>Informações da prévia local do seu estabelecimento.</p>
+              <p>Informações cadastradas no SpawnPoint.</p>
             </div>
           </div>
-
-          <div className="cfg-estabelecimento-info">
-            <div>
-              <span>Nome do estabelecimento</span>
-              <strong>{estabelecimento?.nome || "Não cadastrado"}</strong>
+          {carregando ? (
+            <p className="cfg-privacidade-texto" role="status">Carregando estabelecimento...</p>
+          ) : erroEstabelecimento ? (
+            <p className="cfg-mensagem-erro" role="alert">{erroEstabelecimento}</p>
+          ) : (
+            <div className="cfg-estabelecimento-info">
+              <div>
+                <span>Nome do estabelecimento</span>
+                <strong>{estabelecimento?.nome || "Não cadastrado"}</strong>
+              </div>
+              <div>
+                <span>Situação</span>
+                <strong className="cfg-status-local">{estabelecimento?.nome ? "Cadastrado" : "Sem estabelecimento cadastrado"}</strong>
+              </div>
             </div>
-
-            <div>
-              <span>Situação</span>
-              <strong className="cfg-status-local">
-                {estabelecimento?.nome
-                  ? "Prévia local"
-                  : "Sem prévia cadastrada"}
-              </strong>
-            </div>
-          </div>
+          )}
+          <p className="cfg-privacidade-texto">
+            <Link to="/lojista/meu-estabelecimento">Gerenciar meu estabelecimento</Link>
+          </p>
         </section>
 
         <section className="cfg-card cfg-seguranca-card">
           <div className="cfg-card-header">
-            <span className="cfg-card-icon">
-              <Icone tipo="shield" />
-            </span>
-
+            <span className="cfg-card-icon"><Icone tipo="shield" /></span>
             <div>
-              <h2>Dados e privacidade</h2>
-              <p>Entenda como suas preferências estão armazenadas.</p>
+              <h2>Conta e privacidade</h2>
+              <p>Informações sobre sua conta e preferências.</p>
             </div>
           </div>
-
-          <p className="cfg-privacidade-texto">
-            As preferências desta página são armazenadas temporariamente na
-            sessão desta aba do navegador. Elas não são enviadas para a sua
-            conta e podem ser perdidas ao encerrar a sessão.
-          </p>
+          <div className="cfg-estabelecimento-info">
+            <div>
+              <span>E-mail da conta</span>
+              <strong>{user?.email || "Não informado"}</strong>
+            </div>
+          </div>
+          <p className="cfg-privacidade-texto">As preferências são armazenadas neste navegador, separadamente por conta. Elas não são sincronizadas entre dispositivos.</p>
         </section>
       </div>
 
       <div className="cfg-actions">
-        <button
-          type="button"
-          className="cfg-btn-salvar"
-          onClick={salvarPreferencias}
-          disabled={!alterado}
-        >
+        <button type="button" className="cfg-btn-salvar" onClick={salvarPreferencias} disabled={!alterado}>
           <Icone tipo="check" tamanho={18} />
           Salvar preferências
         </button>
-
-        <button
-          type="button"
-          className="cfg-btn-restaurar"
-          onClick={restaurarPreferencias}
-        >
+        <button type="button" className="cfg-btn-restaurar" onClick={restaurarPreferencias}>
           <Icone tipo="reset" tamanho={17} />
           Restaurar padrões
         </button>
       </div>
-
-      {mensagem && (
-        <p className="cfg-mensagem-sucesso" role="status">
-          {mensagem}
-        </p>
-      )}
-
-      {erro && (
-        <p className="cfg-mensagem-erro" role="alert">
-          {erro}
-        </p>
-      )}
-
-      <footer className="cfg-footer">
-        SpawnPoint Fortaleza · Configurações do lojista
-      </footer>
+      {mensagem && <p className="cfg-mensagem-sucesso" role="status">{mensagem}</p>}
+      {erro && <p className="cfg-mensagem-erro" role="alert">{erro}</p>}
+      <footer className="cfg-footer">SpawnPoint Fortaleza · Configurações do lojista</footer>
     </div>
   );
 }

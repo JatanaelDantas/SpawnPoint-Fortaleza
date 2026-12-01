@@ -1,4 +1,3 @@
-
 package com.fortalgeek.backend.security;
 
 import java.util.ArrayList;
@@ -119,6 +118,25 @@ public class SecurityConfig {
                                 "/api/estabelecimentos"
                         ).hasRole("COMPANY")
                         .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/avaliacoes/estabelecimentos/*/resumo"
+                        ).permitAll()
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/avaliacoes/estabelecimentos/*/minha"
+                        ).hasRole("USER")
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/avaliacoes/estabelecimentos/*"
+                        ).hasRole("USER")
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/avaliacoes/meu-estabelecimento"
+                        ).hasRole("COMPANY")
+                        .requestMatchers(
+                                "/api/avaliacoes/**"
+                        ).denyAll()
+                        .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/locais/**"
                         ).authenticated()
@@ -137,10 +155,6 @@ public class SecurityConfig {
                         .requestMatchers(
                                 HttpMethod.DELETE,
                                 "/api/favoritos/**"
-                        ).authenticated()
-                        .requestMatchers(
-                                HttpMethod.POST,
-                                "/api/avaliacoes/**"
                         ).authenticated()
                         .anyRequest().authenticated()
                 )

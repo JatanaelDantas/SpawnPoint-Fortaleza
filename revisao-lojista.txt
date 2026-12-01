@@ -1,0 +1,3081 @@
+﻿
+========== frontend/src/pages/Empresa/VisaoGeral.jsx ==========
+
+import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
+import { buscarMeuEstabelecimento } from "../../services/estabelecimentos";
+import { listarMeusEventos } from "../../services/eventos";
+import "./VisaoGeral.css";
+
+const DIAS = [
+  { id: "segunda", nome: "Segunda-feira", curto: "Seg" },
+  { id: "terca", nome: "Terça-feira", curto: "Ter" },
+  { id: "quarta", nome: "Quarta-feira", curto: "Qua" },
+  { id: "quinta", nome: "Quinta-feira", curto: "Qui" },
+  { id: "sexta", nome: "Sexta-feira", curto: "Sex" },
+  { id: "sabado", nome: "Sábado", curto: "Sáb" },
+  { id: "domingo", nome: "Domingo", curto: "Dom" },
+];
+
+const CATEGORIAS = {
+  TCG: "TCG / Card Games",
+  LAN: "LAN House / Games",
+  BOARD: "Board Games",
+  LOJA: "Loja geek",
+  RESTAURANTE: "Restaurante temático",
+  LANCHONETE: "Lanchonete temática",
+  CAFETERIA: "Cafeteria temática",
+  BAR_TEMATICO: "Bar temático",
+  OUTROS: "Outros",
+};
+
+function Icone({ tipo, tamanho = 20 }) {
+  const propriedades = {
+    width: tamanho,
+    height: tamanho,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    "aria-hidden": true,
+  };
+
+  const icones = {
+    calendar: (
+      <>
+        <rect x="3" y="5" width="18" height="16" rx="2" />
+        <path d="M7 3v4M17 3v4M3 10h18" />
+      </>
+    ),
+    users: (
+      <>
+        <circle cx="9" cy="8" r="3" />
+        <path d="M3 20v-2a6 6 0 0 1 12 0v2M17 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 5v1" />
+      </>
+    ),
+    map: (
+      <>
+        <path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z" />
+        <path d="M9 3v15M15 6v15" />
+      </>
+    ),
+    clock: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </>
+    ),
+    store: (
+      <>
+        <path d="M3 10h18l-2-6H5l-2 6Z" />
+        <path d="M5 10v10h14V10M9 20v-7h6v7" />
+      </>
+    ),
+    edit: (
+      <>
+        <path d="M12 20h9" />
+        <path d="m16 4 4 4-11 11-5 1 1-5L16 4Z" />
+      </>
+    ),
+    instagram: (
+      <>
+        <rect x="3" y="3" width="18" height="18" rx="5" />
+        <circle cx="12" cy="12" r="4" />
+        <circle cx="17.5" cy="6.5" r="0.7" fill="currentColor" />
+      </>
+    ),
+    phone: (
+      <path d="M5 3h4l2 5-2 2a16 16 0 0 0 5 5l2-2 5 2v4c0 1-1 2-2 2A16 16 0 0 1 3 5c0-1 1-2 2-2Z" />
+    ),
+    globe: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18" />
+      </>
+    ),
+    game: (
+      <>
+        <path d="M6 8h12a4 4 0 0 1 4 4l-1 5a3 3 0 0 1-5 1l-2-2h-4l-2 2a3 3 0 0 1-5-1l-1-5a4 4 0 0 1 4-4Z" />
+        <path d="M7 11v5M4.5 13.5h5M16 12h.01M19 14h.01" />
+      </>
+    ),
+  };
+
+  return <svg {...propriedades}>{icones[tipo] || icones.store}</svg>;
+}
+
+function HorariosFuncionamento({ estabelecimento }) {
+  const horarios = Array.isArray(estabelecimento?.horarios)
+    ? estabelecimento.horarios
+    : [];
+
+  const diasConfigurados = DIAS.map((dia) => {
+    const horario = horarios.find((item) => item.dia === dia.id);
+
+    return {
+      ...dia,
+      aberto: Boolean(horario?.aberto),
+      abertura: horario?.abertura || "",
+      fechamento: horario?.fechamento || "",
+    };
+  });
+
+  if (!horarios.length) {
+    return (
+      <div className="vg-vazio-interno">
+        {estabelecimento?.horario ? (
+          <p>{estabelecimento.horario}</p>
+        ) : (
+          <p>Horário de funcionamento não informado.</p>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="vg-horarios-lista">
+      {diasConfigurados.map((dia) => (
+        <div className="vg-horario-item" key={dia.id}>
+          <span className="vg-horario-dia">{dia.nome}</span>
+
+          {dia.aberto ? (
+            <span className="vg-horario-aberto">
+              {dia.abertura} às {dia.fechamento}
+            </span>
+          ) : (
+            <span className="vg-horario-fechado">Fechado</span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function normalizarLink(valor, tipo) {
+  const texto = String(valor || "").trim();
+
+  if (!texto) return "";
+
+  if (tipo === "instagram") {
+    const usuario = texto
+      .replace(/^https?:\/\/(www\.)?instagram\.com\//i, "")
+      .replace(/^@/, "")
+      .replace(/\/.*$/, "");
+
+    return usuario
+      ? `https://www.instagram.com/${encodeURIComponent(usuario)}`
+      : "";
+  }
+
+  if (tipo === "whatsapp") {
+    const numero = texto.replace(/\D/g, "");
+    if (!numero) return "";
+
+    const completo = numero.startsWith("55") ? numero : `55${numero}`;
+
+    return `https://wa.me/${completo}`;
+  }
+
+  if (tipo === "site") {
+    if (/^https?:\/\//i.test(texto)) return texto;
+    return `https://${texto}`;
+  }
+
+  return "";
+}
+
+function formatarDataEvento(dataHora) {
+  if (!dataHora) return "Data não informada";
+
+  const [data, horario = ""] = dataHora.split("T");
+  const dataFormatada = data.split("-").reverse().join("/");
+
+  return horario
+    ? `${dataFormatada} às ${horario.slice(0, 5)}`
+    : dataFormatada;
+}
+
+function CartaoEvento({ evento }) {
+  const vagas = Math.max(0, Number(evento.vagas) || 0);
+  const ocupadas = Math.max(0, Number(evento.vagasOcupadas) || 0);
+  const restantes = Math.max(0, vagas - ocupadas);
+  const lotado = vagas > 0 && restantes === 0;
+  const percentual = vagas > 0
+    ? Math.min(100, (ocupadas / vagas) * 100)
+    : 0;
+
+  return (
+    <article
+      className="vg-card"
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: "15px",
+        minWidth: 0,
+      }}
+    >
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "flex-start",
+          gap: "12px",
+          flexWrap: "wrap",
+        }}
+      >
+        <div className="vg-card-header" style={{ marginBottom: 0 }}>
+          <span className="vg-card-icon">
+            <Icone tipo="calendar" />
+          </span>
+          <h3>{evento.jogo || "Evento"}</h3>
+        </div>
+
+        <span
+          className="vg-status-badge"
+          style={lotado ? { color: "#ff9b6b" } : undefined}
+        >
+          <span className="vg-status-dot" />
+          {lotado ? "Vagas esgotadas" : "Inscrições abertas"}
+        </span>
+      </div>
+
+      {evento.formato && (
+        <p className="vg-description" style={{ margin: 0 }}>
+          {evento.formato}
+        </p>
+      )}
+
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "9px",
+          color: "#c5bfca",
+          fontSize: "14px",
+        }}
+      >
+        <Icone tipo="clock" tamanho={17} />
+        <span>{formatarDataEvento(evento.dataHora)}</span>
+      </div>
+
+      {evento.local && (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "9px",
+            color: "#c5bfca",
+            fontSize: "14px",
+          }}
+        >
+          <Icone tipo="map" tamanho={17} />
+          <span>{evento.local}</span>
+        </div>
+      )}
+
+      <div className="vg-card-divider" style={{ margin: "3px 0" }} />
+
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: "10px",
+          flexWrap: "wrap",
+        }}
+      >
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "8px",
+            color: "#f8f7fa",
+            fontWeight: 700,
+            fontSize: "14px",
+          }}
+        >
+          <Icone tipo="users" tamanho={17} />
+          {ocupadas}/{vagas} inscritos
+        </span>
+
+        <span style={{ color: "#aaa3b1", fontSize: "13px" }}>
+          {vagas === 0
+            ? "Vagas não definidas"
+            : lotado
+              ? "Lotado"
+              : `${restantes} vagas restantes`}
+        </span>
+      </div>
+
+      <div
+        style={{
+          width: "100%",
+          height: "8px",
+          borderRadius: "999px",
+          background: "#302a33",
+          overflow: "hidden",
+        }}
+      >
+        <div
+          style={{
+            width: `${percentual}%`,
+            height: "100%",
+            background: "#ff7a00",
+            borderRadius: "999px",
+          }}
+        />
+      </div>
+    </article>
+  );
+}
+
+export default function VisaoGeral() {
+  const { user } = useAuth();
+
+  const [estabelecimento, setEstabelecimento] = useState(null);
+  const [eventos, setEventos] = useState([]);
+
+  const [carregandoEstabelecimento, setCarregandoEstabelecimento] = useState(true);
+  const [carregandoEventos, setCarregandoEventos] = useState(true);
+
+  const [erroEstabelecimento, setErroEstabelecimento] = useState("");
+  const [erroEventos, setErroEventos] = useState("");
+
+  useEffect(() => {
+    let ativo = true;
+
+    buscarMeuEstabelecimento()
+      .then((dados) => {
+        if (ativo) setEstabelecimento(dados);
+      })
+      .catch((falha) => {
+        if (ativo) {
+          setErroEstabelecimento(
+            falha.message || "Não foi possível carregar o estabelecimento."
+          );
+        }
+      })
+      .finally(() => {
+        if (ativo) setCarregandoEstabelecimento(false);
+      });
+
+    listarMeusEventos()
+      .then((dados) => {
+        if (!Array.isArray(dados)) {
+          throw new Error("A API retornou uma lista de eventos inválida.");
+        }
+
+        if (ativo) setEventos(dados);
+      })
+      .catch((falha) => {
+        if (ativo) {
+          setErroEventos(
+            falha.message || "Não foi possível carregar os eventos."
+          );
+        }
+      })
+      .finally(() => {
+        if (ativo) setCarregandoEventos(false);
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, []);
+
+  const nomeUsuario =
+    user?.nome ||
+    user?.name ||
+    user?.username ||
+    "";
+
+  const temEstabelecimento = Boolean(estabelecimento?.nome?.trim());
+
+  const agora = Date.now();
+
+  const eventosAtivos = eventos
+    .filter((evento) =>
+      evento.dataHora &&
+      new Date(evento.dataHora).getTime() > agora
+    )
+    .sort((a, b) =>
+      new Date(a.dataHora).getTime() - new Date(b.dataHora).getTime()
+    );
+
+  const enderecoPrincipal = [
+    estabelecimento?.rua,
+    estabelecimento?.numero
+  ].filter(Boolean).join(", ");
+
+  const enderecoSecundario = [
+    estabelecimento?.bairro,
+    "Fortaleza - CE"
+  ].filter(Boolean).join(" · ");
+
+  const categoria = estabelecimento?.categoria
+    ? estabelecimento.categoria === "OUTROS" &&
+      estabelecimento.categoriaDetalhe
+      ? `Outros: ${estabelecimento.categoriaDetalhe}`
+      : CATEGORIAS[estabelecimento.categoria] ||
+        estabelecimento.categoria
+    : "";
+
+  const contatos = [
+    {
+      tipo: "instagram",
+      titulo: "Instagram",
+      valor: estabelecimento?.instagram,
+    },
+    {
+      tipo: "phone",
+      titulo: "WhatsApp",
+      valor: estabelecimento?.whatsapp,
+      linkTipo: "whatsapp",
+    },
+    {
+      tipo: "globe",
+      titulo: "Site",
+      valor: estabelecimento?.site,
+      linkTipo: "site",
+    },
+  ].filter((item) => item.valor?.trim());
+
+  return (
+    <div className="visao-geral-container">
+      <header className="vg-page-header">
+        <div>
+          <h1 className="vg-page-title">Visão geral</h1>
+          <p className="vg-greeting">
+            Olá{nomeUsuario ? `, ${nomeUsuario}` : ""}! Acompanhe as informações
+            do seu estabelecimento.
+          </p>
+        </div>
+
+        <Link
+          to="/lojista/meu-estabelecimento"
+          className="vg-header-action"
+        >
+          <Icone
+            tipo={temEstabelecimento ? "edit" : "store"}
+            tamanho={17}
+          />
+          {temEstabelecimento
+            ? "Editar meu local"
+            : "Cadastrar meu local"}
+        </Link>
+      </header>
+
+      <div className="vg-section-heading">
+        <div>
+          <h2>Eventos ativos</h2>
+          <p>
+            Acompanhe seus próximos eventos e as vagas reservadas
+            pelos jogadores.
+          </p>
+        </div>
+
+        <Link to="/lojista/meus-eventos" className="vg-header-action">
+          Gerenciar eventos
+        </Link>
+      </div>
+
+      {carregandoEventos ? (
+        <section className="vg-empty-state" role="status">
+          <p>Carregando eventos do servidor...</p>
+        </section>
+      ) : erroEventos ? (
+        <section className="vg-empty-state" role="alert">
+          <h3>Não foi possível carregar seus eventos</h3>
+          <p>{erroEventos}</p>
+        </section>
+      ) : eventosAtivos.length === 0 ? (
+        <section className="vg-empty-state">
+          <span className="vg-empty-icon">
+            <Icone tipo="calendar" tamanho={32} />
+          </span>
+
+          <h3>Nenhum evento ativo</h3>
+
+          <p>
+            Você não possui eventos futuros no momento.
+            Cadastre um torneio ou encontro para aparecer aqui.
+          </p>
+
+          <Link
+            to="/lojista/meus-eventos"
+            className="vg-primary-button"
+          >
+            Gerenciar meus eventos
+          </Link>
+        </section>
+      ) : (
+        <>
+          <p className="vg-metricas-aviso">
+            {eventosAtivos.length} evento(s) futuro(s) cadastrado(s).
+            As vagas são atualizadas conforme as inscrições no banco.
+          </p>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))",
+              gap: "18px",
+              marginBottom: "36px",
+            }}
+          >
+            {eventosAtivos.map((evento) => (
+              <CartaoEvento key={evento.id} evento={evento} />
+            ))}
+          </div>
+        </>
+      )}
+
+      <div className="vg-section-heading" style={{ marginTop: "32px" }}>
+        <div>
+          <h2>Meu estabelecimento</h2>
+          <p>Informações cadastradas para o seu espaço geek.</p>
+        </div>
+      </div>
+
+      {carregandoEstabelecimento ? (
+        <section className="vg-empty-state" role="status">
+          <p>Carregando estabelecimento do servidor...</p>
+        </section>
+      ) : erroEstabelecimento ? (
+        <section className="vg-empty-state" role="alert">
+          <h3>Não foi possível carregar seu estabelecimento</h3>
+          <p>{erroEstabelecimento}</p>
+        </section>
+      ) : !temEstabelecimento ? (
+        <section className="vg-empty-state">
+          <span className="vg-empty-icon">
+            <Icone tipo="store" tamanho={32} />
+          </span>
+
+          <h3>Nenhum estabelecimento cadastrado</h3>
+
+          <p>
+            Preencha os dados da sua loja para visualizar o endereço,
+            os horários e os contatos aqui no painel.
+          </p>
+
+          <Link
+            to="/lojista/meu-estabelecimento"
+            className="vg-primary-button"
+          >
+            Cadastrar estabelecimento
+          </Link>
+        </section>
+      ) : (
+        <div className="vg-content-grid">
+          <section className="vg-card vg-estabelecimento-card">
+            <div className="vg-card-header">
+              <span className="vg-card-icon">
+                <Icone tipo="store" />
+              </span>
+              <h3>Informações do local</h3>
+            </div>
+
+            <div className="vg-estabelecimento-top">
+              <h2>{estabelecimento.nome}</h2>
+
+              <span className="vg-status-badge">
+                <span className="vg-status-dot" />
+                Publicado
+              </span>
+            </div>
+
+            <p className="vg-status-description">
+              Cadastro ativo, sem necessidade de aprovação administrativa.
+            </p>
+
+            {categoria && (
+              <span className="vg-category-tag">
+                {categoria}
+              </span>
+            )}
+
+            {estabelecimento.descricao && (
+              <p className="vg-description">
+                {estabelecimento.descricao}
+              </p>
+            )}
+
+            <div className="vg-card-divider" />
+
+            <div className="vg-subsection-title">
+              <Icone tipo="map" tamanho={18} />
+              <h4>Endereço</h4>
+            </div>
+
+            <div className="vg-endereco">
+              <strong>
+                {enderecoPrincipal ||
+                  estabelecimento.endereco ||
+                  "Endereço não informado"}
+              </strong>
+
+              {enderecoPrincipal && (
+                <p>{enderecoSecundario}</p>
+              )}
+
+              {estabelecimento.complemento && (
+                <p>{estabelecimento.complemento}</p>
+              )}
+
+              {estabelecimento.cep && (
+                <p>CEP: {estabelecimento.cep}</p>
+              )}
+
+              {!enderecoPrincipal && estabelecimento.bairro && (
+                <p>{estabelecimento.bairro} · Fortaleza - CE</p>
+              )}
+            </div>
+
+            {estabelecimento.jogos && (
+              <>
+                <div className="vg-card-divider" />
+
+                <div className="vg-subsection-title">
+                  <Icone tipo="game" tamanho={18} />
+                  <h4>Jogos suportados</h4>
+                </div>
+
+                <p className="vg-description">
+                  {estabelecimento.jogos}
+                </p>
+              </>
+            )}
+
+            {contatos.length > 0 && (
+              <>
+                <div className="vg-card-divider" />
+
+                <div className="vg-subsection-title">
+                  <Icone tipo="globe" tamanho={18} />
+                  <h4>Contatos e redes</h4>
+                </div>
+
+                <div className="vg-contatos">
+                  {contatos.map((contato) => {
+                    const link = normalizarLink(
+                      contato.valor,
+                      contato.linkTipo || contato.tipo
+                    );
+
+                    return (
+                      <div
+                        className="vg-contato-item"
+                        key={contato.titulo}
+                      >
+                        <span className="vg-contato-icon">
+                          <Icone
+                            tipo={contato.tipo}
+                            tamanho={17}
+                          />
+                        </span>
+
+                        <div>
+                          <small>{contato.titulo}</small>
+
+                          {link ? (
+                            <a
+                              href={link}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              {contato.valor}
+                            </a>
+                          ) : (
+                            <span>{contato.valor}</span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            <Link
+              to="/lojista/meu-estabelecimento"
+              className="vg-primary-button vg-edit-button"
+            >
+              <Icone tipo="edit" tamanho={17} />
+              Editar estabelecimento
+            </Link>
+          </section>
+
+          <div className="vg-side-column">
+            <section className="vg-card vg-horarios-card">
+              <div className="vg-card-header">
+                <span className="vg-card-icon">
+                  <Icone tipo="clock" />
+                </span>
+                <h3>Horário de funcionamento</h3>
+              </div>
+
+              <HorariosFuncionamento
+                estabelecimento={estabelecimento}
+              />
+            </section>
+          </div>
+        </div>
+      )}
+
+      <footer className="vg-footer-note">
+        SpawnPoint Fortaleza · Painel do lojista
+      </footer>
+    </div>
+  );
+}
+
+========== frontend/src/pages/Empresa/MeuEstabelecimento.jsx ==========
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  MapContainer,
+  Marker,
+  Popup,
+  TileLayer,
+  useMap,
+  useMapEvents
+} from 'react-leaflet';
+import L from 'leaflet';
+import markerIcon from 'leaflet/dist/images/marker-icon.png';
+import markerShadow from 'leaflet/dist/images/marker-shadow.png';
+import {
+  removerEstabelecimentoPreview,
+  salvarEstabelecimentoPreview
+} from '../../utils/estabelecimentoPreview';
+import {
+  buscarMeuEstabelecimento,
+  salvarMeuEstabelecimento
+} from '../../services/estabelecimentos';
+import './MeuEstabelecimento.css';
+
+const ICONE_MARCADOR = L.icon({
+  iconUrl: markerIcon,
+  shadowUrl: markerShadow,
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+  popupAnchor: [1, -34]
+});
+
+const CENTRO_FORTALEZA = [-3.7319, -38.5267];
+
+const DIAS = [
+  { id: 'segunda', nome: 'Segunda-feira' },
+  { id: 'terca', nome: 'Terça-feira' },
+  { id: 'quarta', nome: 'Quarta-feira' },
+  { id: 'quinta', nome: 'Quinta-feira' },
+  { id: 'sexta', nome: 'Sexta-feira' },
+  { id: 'sabado', nome: 'Sábado' },
+  { id: 'domingo', nome: 'Domingo' }
+];
+
+const HORARIOS_INICIAIS = DIAS.map((dia) => ({
+  dia: dia.id,
+  aberto: false,
+  abertura: '09:00',
+  fechamento: '18:00'
+}));
+
+const FORMULARIO_VAZIO = {
+  nome: '',
+  categoriaDetalhe: '',
+  descricao: '',
+  endereco: '',
+  rua: '',
+  numero: '',
+  bairro: '',
+  cep: '',
+  complemento: '',
+  lat: null,
+  lng: null,
+  horario: '',
+  horarios: HORARIOS_INICIAIS,
+  instagram: '',
+  whatsapp: '',
+  site: '',
+  jogos: '',
+  categoria: ''
+};
+
+function formatarCEP(valor) {
+  const numeros = String(valor || '')
+    .replace(/\D/g, '')
+    .slice(0, 8);
+
+  return numeros.length > 5
+    ? `${numeros.slice(0, 5)}-${numeros.slice(5)}`
+    : numeros;
+}
+
+function montarEndereco(dados) {
+  const partes = [
+    [dados.rua, dados.numero].filter(Boolean).join(', '),
+    dados.complemento,
+    dados.bairro,
+    dados.cep ? `CEP ${dados.cep}` : '',
+    'Fortaleza - CE'
+  ];
+
+  return partes.filter(Boolean).join(' - ');
+}
+
+function resumirHorarios(horarios) {
+  return horarios
+    .filter((item) => item.aberto)
+    .map((item) => {
+      const dia = DIAS.find((d) => d.id === item.dia);
+
+      return `${dia?.nome || item.dia}: ${item.abertura} às ${item.fechamento}`;
+    })
+    .join(' | ') || 'Fechado';
+}
+
+function extrairEndereco(resultado) {
+  const detalhes = resultado.address || {};
+
+  return {
+    rua:
+      detalhes.road ||
+      detalhes.pedestrian ||
+      detalhes.residential ||
+      detalhes.street ||
+      '',
+    numero: detalhes.house_number || '',
+    bairro:
+      detalhes.suburb ||
+      detalhes.neighbourhood ||
+      detalhes.quarter ||
+      detalhes.city_district ||
+      '',
+    cep: formatarCEP(detalhes.postcode || '')
+  };
+}
+
+function AtualizarCentro({ posicao }) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (posicao) {
+      map.flyTo(posicao, 17);
+    }
+  }, [map, posicao?.[0], posicao?.[1]]);
+
+  return null;
+}
+
+function SelecionarPosicao({ onSelecionar }) {
+  useMapEvents({
+    click(event) {
+      onSelecionar(event.latlng.lat, event.latlng.lng);
+    }
+  });
+
+  return null;
+}
+
+function MarcadorAjustavel({ posicao, nome, onSelecionar }) {
+  const marcadorRef = useRef(null);
+
+  return (
+    <Marker
+      ref={marcadorRef}
+      position={posicao}
+      icon={ICONE_MARCADOR}
+      draggable
+      eventHandlers={{
+        dragend() {
+          const marcador = marcadorRef.current;
+
+          if (!marcador) return;
+
+          const local = marcador.getLatLng();
+
+          onSelecionar(local.lat, local.lng);
+        }
+      }}
+    >
+      <Popup>{nome || 'Seu estabelecimento'}</Popup>
+    </Marker>
+  );
+}
+
+function Campo({
+  label,
+  name,
+  value,
+  onChange,
+  required = false,
+  ...props
+}) {
+  return (
+    <label className="form-group">
+      <span>{label}{required ? ' *' : ''}</span>
+      <input
+        name={name}
+        value={value ?? ''}
+        onChange={onChange}
+        required={required}
+        {...props}
+      />
+    </label>
+  );
+}
+
+export default function MeuEstabelecimento() {
+  const [form, setForm] = useState(() => ({
+    ...FORMULARIO_VAZIO,
+    horarios: HORARIOS_INICIAIS.map((item) => ({ ...item }))
+  }));
+
+  const [buscando, setBuscando] = useState(false);
+  const [buscandoCEP, setBuscandoCEP] = useState(false);
+  const [identificando, setIdentificando] = useState(false);
+  const [erro, setErro] = useState('');
+  const [aviso, setAviso] = useState('');
+  const [localEncontrado, setLocalEncontrado] = useState('');
+  const [resultados, setResultados] = useState([]);
+  const [modoManual, setModoManual] = useState(false);
+  const [fotos, setFotos] = useState([]);
+  const [grupoInicio, setGrupoInicio] = useState('segunda');
+  const [grupoFim, setGrupoFim] = useState('sexta');
+  const [grupoAbertura, setGrupoAbertura] = useState('09:00');
+  const [grupoFechamento, setGrupoFechamento] = useState('18:00');
+  const [intervaloAplicado, setIntervaloAplicado] = useState(null);
+  const [carregandoServidor, setCarregandoServidor] = useState(true);
+  const [falhaConsulta, setFalhaConsulta] = useState(false);
+  const [salvandoServidor, setSalvandoServidor] = useState(false);
+  const [cadastroExistente, setCadastroExistente] = useState(false);
+
+  useEffect(() => {
+    let ativo = true;
+
+    buscarMeuEstabelecimento()
+      .then((dados) => {
+        if (!ativo) return;
+
+        setCadastroExistente(Boolean(dados?.id));
+
+        if (dados?.id) {
+          setForm({
+            ...FORMULARIO_VAZIO,
+            ...dados,
+            horarios: DIAS.map((dia, indice) => ({
+              ...HORARIOS_INICIAIS[indice],
+              ...(Array.isArray(dados.horarios)
+                ? dados.horarios.find((item) =>
+                    item.dia === dia.id
+                  ) || {}
+                : {})
+            }))
+          });
+
+          salvarEstabelecimentoPreview(dados);
+        } else {
+          setForm({
+            ...FORMULARIO_VAZIO,
+            horarios: HORARIOS_INICIAIS.map((item) => ({ ...item }))
+          });
+          setModoManual(false);
+          setLocalEncontrado('');
+          setResultados([]);
+          setIntervaloAplicado(null);
+          removerEstabelecimentoPreview();
+        }
+      })
+      .catch((erroConsulta) => {
+        if (!ativo) return;
+
+        setFalhaConsulta(true);
+        setErro(
+          `Não foi possível consultar seu cadastro: ${erroConsulta.message}`
+        );
+      })
+      .finally(() => {
+        if (ativo) setCarregandoServidor(false);
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, []);
+
+  const fotosRef = useRef([]);
+  const requisicaoRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      requisicaoRef.current += 1;
+
+      fotosRef.current.forEach((foto) => {
+        URL.revokeObjectURL(foto.url);
+      });
+    };
+  }, []);
+
+  const atualizarCampo = (event) => {
+    const { name, value } = event.target;
+
+    setErro('');
+    setAviso('');
+
+    setForm((anterior) => {
+      if (name === 'endereco') {
+        requisicaoRef.current += 1;
+
+        return {
+          ...anterior,
+          endereco: value,
+          rua: '',
+          numero: '',
+          bairro: '',
+          cep: '',
+          complemento: '',
+          lat: null,
+          lng: null
+        };
+      }
+
+      if (
+        ['rua', 'numero', 'bairro', 'cep'].includes(name)
+      ) {
+        return {
+          ...anterior,
+          [name]: name === 'cep' ? formatarCEP(value) : value
+        };
+      }
+
+      return {
+        ...anterior,
+        [name]: value
+      };
+    });
+
+    if (name === 'endereco') {
+      setResultados([]);
+      setLocalEncontrado('');
+    }
+  };
+
+  const atualizarHorario = (dia, campo, valor) => {
+    setForm((anterior) => ({
+      ...anterior,
+      horarios: anterior.horarios.map((item) =>
+        item.dia === dia
+          ? { ...item, [campo]: valor }
+          : item
+      )
+    }));
+
+    setAviso('');
+  };
+
+  const aplicarHorarioGrupo = () => {
+    const inicio = DIAS.findIndex(
+      (dia) => dia.id === grupoInicio
+    );
+    const fim = DIAS.findIndex(
+      (dia) => dia.id === grupoFim
+    );
+
+    if (inicio > fim) {
+      setErro('O dia inicial precisa vir antes do dia final.');
+      return;
+    }
+
+    if (
+      !grupoAbertura ||
+      !grupoFechamento ||
+      grupoAbertura === grupoFechamento
+    ) {
+      setErro(
+        'Informe horários de abertura e fechamento diferentes.'
+      );
+      return;
+    }
+
+    setForm((anterior) => ({
+      ...anterior,
+      horarios: anterior.horarios.map((item, indice) => ({
+        ...item,
+        aberto: indice >= inicio && indice <= fim,
+        abertura:
+          indice >= inicio && indice <= fim
+            ? grupoAbertura
+            : item.abertura,
+        fechamento:
+          indice >= inicio && indice <= fim
+            ? grupoFechamento
+            : item.fechamento
+      }))
+    }));
+
+    setIntervaloAplicado({ inicio, fim });
+    setErro('');
+    setAviso('Intervalo de funcionamento atualizado.');
+  };
+
+  const mostrarTodosDias = () => {
+    setIntervaloAplicado(null);
+    setAviso('');
+  };
+
+  const aplicarResultado = (resultado) => {
+    const latitude = Number(resultado.lat);
+    const longitude = Number(resultado.lon);
+
+    if (
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude)
+    ) {
+      setErro(
+        'O endereço selecionado não possui localização válida.'
+      );
+      return;
+    }
+
+    requisicaoRef.current += 1;
+
+    const endereco = extrairEndereco(resultado);
+
+    setForm((anterior) => ({
+      ...anterior,
+      ...endereco,
+      numero: endereco.numero || anterior.numero,
+      endereco: resultado.display_name || anterior.endereco,
+      lat: latitude,
+      lng: longitude
+    }));
+
+    setResultados([]);
+    setModoManual(true);
+    setLocalEncontrado(
+      resultado.display_name || 'Localização selecionada'
+    );
+    setErro('');
+    setAviso(
+      'Confira rua, número, bairro e CEP antes de salvar.'
+    );
+  };
+
+  const buscarNoMapa = async () => {
+    const consulta = modoManual && form.rua.trim()
+      ? [
+          form.rua,
+          form.numero,
+          form.bairro
+        ].filter(Boolean).join(', ')
+      : form.endereco.trim();
+
+    if (!consulta) {
+      setErro(
+        'Informe um endereço para realizar a busca.'
+      );
+      return;
+    }
+
+    const requisicao = ++requisicaoRef.current;
+
+    setBuscando(true);
+    setErro('');
+    setAviso('');
+    setResultados([]);
+
+    try {
+      const parametros = new URLSearchParams({
+        format: 'json',
+        addressdetails: '1',
+        limit: '5',
+        countrycodes: 'br',
+        q: `${consulta}, Fortaleza, Ceará, Brasil`
+      });
+
+      const resposta = await fetch(
+        `https://nominatim.openstreetmap.org/search?${parametros}`,
+        {
+          headers: {
+            Accept: 'application/json'
+          }
+        }
+      );
+
+      if (!resposta.ok) {
+        throw new Error(
+          'O serviço de mapas está indisponível.'
+        );
+      }
+
+      const dados = await resposta.json();
+
+      if (requisicao !== requisicaoRef.current) return;
+
+      const encontrados = Array.isArray(dados)
+        ? dados.filter((item) => {
+            const endereco = item.address || {};
+
+            return /fortaleza/i.test(
+              [
+                endereco.city,
+                endereco.town,
+                endereco.municipality,
+                item.display_name
+              ].filter(Boolean).join(' ')
+            );
+          })
+        : [];
+
+      if (!encontrados.length) {
+        setModoManual(true);
+        setErro(
+          'Endereço não encontrado. Preencha os dados manualmente e marque a posição no mapa.'
+        );
+        return;
+      }
+
+      setResultados(encontrados);
+      setAviso(
+        'Selecione o resultado correspondente à sua loja.'
+      );
+    } catch (error) {
+      if (requisicao !== requisicaoRef.current) return;
+
+      setModoManual(true);
+      setErro(
+        error.message ||
+        'Não foi possível buscar o endereço.'
+      );
+    } finally {
+      if (requisicao === requisicaoRef.current) {
+        setBuscando(false);
+      }
+    }
+  };
+
+  const selecionarPosicao = async (latitude, longitude) => {
+    if (
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude)
+    ) {
+      setErro('Posição inválida.');
+      return;
+    }
+
+    const requisicao = ++requisicaoRef.current;
+
+    setForm((anterior) => ({
+      ...anterior,
+      lat: latitude,
+      lng: longitude
+    }));
+
+    setModoManual(true);
+    setResultados([]);
+    setIdentificando(true);
+    setErro('');
+    setAviso(
+      'Consultando os dados da posição selecionada...'
+    );
+    setLocalEncontrado(
+      'Posição selecionada no mapa'
+    );
+
+    try {
+      const parametros = new URLSearchParams({
+        format: 'json',
+        addressdetails: '1',
+        zoom: '18',
+        lat: String(latitude),
+        lon: String(longitude)
+      });
+
+      const resposta = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?${parametros}`,
+        {
+          headers: {
+            Accept: 'application/json'
+          }
+        }
+      );
+
+      if (!resposta.ok) {
+        throw new Error(
+          'Não foi possível consultar os dados do local.'
+        );
+      }
+
+      const resultado = await resposta.json();
+
+      if (requisicao !== requisicaoRef.current) return;
+
+      if (resultado.error) {
+        throw new Error(
+          'O mapa não possui detalhes desse endereço.'
+        );
+      }
+
+      const endereco = extrairEndereco(resultado);
+
+      setForm((anterior) => ({
+        ...anterior,
+        rua: endereco.rua || anterior.rua,
+        numero: endereco.numero || anterior.numero,
+        bairro: endereco.bairro || anterior.bairro,
+        cep: endereco.cep || anterior.cep,
+        endereco: resultado.display_name || anterior.endereco,
+        lat: latitude,
+        lng: longitude
+      }));
+
+      setLocalEncontrado(
+        resultado.display_name ||
+        'Posição selecionada no mapa'
+      );
+
+      setAviso(
+        'Dados encontrados para essa posição. Confira e complete o endereço antes de salvar.'
+      );
+    } catch (error) {
+      if (requisicao !== requisicaoRef.current) return;
+
+      setAviso(
+        'Posição marcada no mapa. Complete manualmente os dados do endereço.'
+      );
+    } finally {
+      if (requisicao === requisicaoRef.current) {
+        setIdentificando(false);
+      }
+    }
+  };
+
+  const consultarCEP = async () => {
+    const cep = String(form.cep).replace(/\D/g, '');
+
+    if (cep.length !== 8) {
+      setErro(
+        'Informe um CEP válido com 8 números.'
+      );
+      return;
+    }
+
+    setBuscandoCEP(true);
+    setErro('');
+    setAviso('');
+
+    try {
+      const resposta = await fetch(
+        `https://viacep.com.br/ws/${cep}/json/`
+      );
+
+      if (!resposta.ok) {
+        throw new Error(
+          'Não foi possível consultar o CEP.'
+        );
+      }
+
+      const dados = await resposta.json();
+
+      if (dados.erro) {
+        throw new Error('CEP não encontrado.');
+      }
+
+      if (
+        dados.uf !== 'CE' ||
+        !/fortaleza/i.test(dados.localidade || '')
+      ) {
+        throw new Error(
+          'Informe um CEP de Fortaleza/CE.'
+        );
+      }
+
+      setForm((anterior) => ({
+        ...anterior,
+        rua: dados.logradouro || anterior.rua,
+        bairro: dados.bairro || anterior.bairro,
+        cep: formatarCEP(cep)
+      }));
+
+      setAviso(
+        'CEP consultado. Confira os dados e confirme a posição no mapa.'
+      );
+    } catch (error) {
+      setErro(
+        error.message || 'Erro ao consultar o CEP.'
+      );
+    } finally {
+      setBuscandoCEP(false);
+    }
+  };
+
+  const selecionarFotos = (event) => {
+    const arquivos = Array.from(
+      event.target.files || []
+    );
+
+    event.target.value = '';
+    setErro('');
+
+    if (
+      arquivos.length + fotosRef.current.length > 4
+    ) {
+      setErro('Selecione no máximo 4 fotos.');
+      return;
+    }
+
+    if (
+      arquivos.some((arquivo) =>
+        !arquivo.type.startsWith('image/') ||
+        arquivo.size > 5 * 1024 * 1024
+      )
+    ) {
+      setErro(
+        'Use apenas imagens de até 5 MB cada.'
+      );
+      return;
+    }
+
+    const novas = arquivos.map((arquivo) => ({
+      id: crypto.randomUUID(),
+      nome: arquivo.name,
+      arquivo,
+      url: URL.createObjectURL(arquivo)
+    }));
+
+    fotosRef.current = [
+      ...fotosRef.current,
+      ...novas
+    ];
+
+    setFotos(fotosRef.current);
+  };
+
+  const removerFoto = (id) => {
+    const foto = fotosRef.current.find(
+      (item) => item.id === id
+    );
+
+    if (foto) {
+      URL.revokeObjectURL(foto.url);
+    }
+
+    fotosRef.current = fotosRef.current.filter(
+      (item) => item.id !== id
+    );
+
+    setFotos(fotosRef.current);
+  };
+
+  const salvarPrevia = async (event) => {
+    event.preventDefault();
+
+    setErro('');
+    setAviso('');
+
+    if (
+      carregandoServidor ||
+      falhaConsulta ||
+      salvandoServidor
+    ) {
+      setErro(
+        'Aguarde a consulta ao servidor ou recarregue a página para tentar novamente.'
+      );
+      return;
+    }
+
+    const horariosAbertos = form.horarios.filter(
+      (item) => item.aberto
+    );
+
+    if (!horariosAbertos.length) {
+      setErro(
+        'Selecione pelo menos um dia de funcionamento.'
+      );
+      return;
+    }
+
+    if (
+      horariosAbertos.some((item) =>
+        !item.abertura ||
+        !item.fechamento ||
+        item.abertura === item.fechamento
+      )
+    ) {
+      setErro(
+        'Confira os horários de abertura e fechamento.'
+      );
+      return;
+    }
+
+    if (
+      !form.rua.trim() ||
+      !form.numero.trim() ||
+      !form.bairro.trim()
+    ) {
+      setModoManual(true);
+      setErro(
+        'Preencha rua, número e bairro do estabelecimento.'
+      );
+      return;
+    }
+
+    if (
+      !Number.isFinite(form.lat) ||
+      !Number.isFinite(form.lng)
+    ) {
+      setErro(
+        'Confirme a localização no mapa antes de salvar.'
+      );
+      return;
+    }
+
+    if (identificando) {
+      setErro(
+        'Aguarde a consulta do endereço terminar.'
+      );
+      return;
+    }
+
+    const dados = {
+      ...form,
+      categoriaDetalhe:
+        form.categoria === 'OUTROS'
+          ? form.categoriaDetalhe.trim()
+          : '',
+      rua: form.rua.trim(),
+      numero: form.numero.trim(),
+      bairro: form.bairro.trim(),
+      complemento: form.complemento.trim(),
+      endereco: montarEndereco(form),
+      horario: resumirHorarios(form.horarios)
+    };
+
+    if (
+      form.categoria === 'OUTROS' &&
+      !form.categoriaDetalhe.trim()
+    ) {
+      setErro(
+        'Especifique a categoria do estabelecimento.'
+      );
+      return;
+    }
+
+    setSalvandoServidor(true);
+
+    try {
+      const salvo = await salvarMeuEstabelecimento(
+        dados,
+        cadastroExistente
+      );
+
+      setForm((anterior) => ({
+        ...anterior,
+        ...salvo
+      }));
+
+      setCadastroExistente(true);
+      salvarEstabelecimentoPreview(salvo);
+
+      setAviso(
+        'Estabelecimento salvo no banco e publicado automaticamente.'
+      );
+    } catch (erroSalvar) {
+      setErro(
+        erroSalvar.message ||
+        'Não foi possível salvar o estabelecimento.'
+      );
+    } finally {
+      setSalvandoServidor(false);
+    }
+  };
+
+  const posicao =
+    Number.isFinite(form.lat) &&
+    Number.isFinite(form.lng)
+      ? [form.lat, form.lng]
+      : null;
+
+  const horariosVisiveis = intervaloAplicado
+    ? form.horarios.filter(
+        (item, indice) =>
+          indice >= intervaloAplicado.inicio &&
+          indice <= intervaloAplicado.fim
+      )
+    : form.horarios;
+
+  return (
+    <div className="estabelecimento-container">
+      <div className="estabelecimento-intro">
+        <h1>Meu estabelecimento</h1>
+        <p>
+          O nome público é o nome fantasia do cadastro.
+          Complete as informações que aparecerão no radar
+          geek de Fortaleza.
+        </p>
+      </div>
+
+      <div className="status-badge status-rascunho">
+        <span className="dot-orange" />
+        {carregandoServidor
+          ? 'Consultando cadastro...'
+          : cadastroExistente
+            ? 'Estabelecimento publicado'
+            : 'Cadastro automático · sem aprovação'}
+      </div>
+
+      <form
+        onSubmit={salvarPrevia}
+        className="estabelecimento-form"
+      >
+        <div className="form-grid">
+          <label className="form-group">
+            <span>Categoria *</span>
+            <select
+              name="categoria"
+              value={form.categoria}
+              onChange={atualizarCampo}
+              required
+            >
+              <option value="">
+                Selecione uma categoria
+              </option>
+              <option value="TCG">
+                TCG / Card Games
+              </option>
+              <option value="LAN">
+                LAN House / Games
+              </option>
+              <option value="BOARD">
+                Board Games
+              </option>
+              <option value="LOJA">
+                Loja geek
+              </option>
+              <option value="RESTAURANTE">
+                Restaurante temático
+              </option>
+              <option value="LANCHONETE">
+                Lanchonete temática
+              </option>
+              <option value="CAFETERIA">
+                Cafeteria temática
+              </option>
+              <option value="BAR_TEMATICO">
+                Bar temático
+              </option>
+              <option value="OUTROS">
+                Outros
+              </option>
+            </select>
+          </label>
+
+          {form.categoria === 'OUTROS' && (
+            <Campo
+              label="Qual tipo de estabelecimento?"
+              name="categoriaDetalhe"
+              value={form.categoriaDetalhe}
+              onChange={atualizarCampo}
+              required
+              maxLength={100}
+              placeholder="Ex.: livraria geek, estúdio de RPG"
+            />
+          )}
+
+          <label className="form-group coluna-inteira">
+            <span>Descrição *</span>
+            <textarea
+              name="descricao"
+              value={form.descricao}
+              onChange={atualizarCampo}
+              required
+              rows={3}
+              placeholder="Conte o que seu estabelecimento oferece"
+            />
+          </label>
+        </div>
+
+        <section className="horarios-section">
+          <div className="secao-cabecalho">
+            <h2>Horário de funcionamento</h2>
+            <p>
+              Escolha um intervalo de dias e configure
+              o horário da loja.
+            </p>
+          </div>
+
+          <div className="horario-grupo">
+            <h3>Definir dias de funcionamento</h3>
+
+            <div className="horario-grupo-grid">
+              <label className="form-group">
+                <span>De</span>
+                <select
+                  value={grupoInicio}
+                  onChange={(e) =>
+                    setGrupoInicio(e.target.value)
+                  }
+                >
+                  {DIAS.map((dia) => (
+                    <option
+                      key={dia.id}
+                      value={dia.id}
+                    >
+                      {dia.nome}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="form-group">
+                <span>Até</span>
+                <select
+                  value={grupoFim}
+                  onChange={(e) =>
+                    setGrupoFim(e.target.value)
+                  }
+                >
+                  {DIAS.map((dia) => (
+                    <option
+                      key={dia.id}
+                      value={dia.id}
+                    >
+                      {dia.nome}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="form-group">
+                <span>Abre</span>
+                <input
+                  type="time"
+                  value={grupoAbertura}
+                  onChange={(e) =>
+                    setGrupoAbertura(e.target.value)
+                  }
+                />
+              </label>
+
+              <label className="form-group">
+                <span>Fecha</span>
+                <input
+                  type="time"
+                  value={grupoFechamento}
+                  onChange={(e) =>
+                    setGrupoFechamento(e.target.value)
+                  }
+                />
+              </label>
+            </div>
+
+            <button
+              type="button"
+              className="btn-aplicar-horario"
+              onClick={aplicarHorarioGrupo}
+            >
+              Aplicar intervalo
+            </button>
+          </div>
+
+          <div className="horarios-lista">
+            {horariosVisiveis.map((horario) => {
+              const dia = DIAS.find(
+                (item) => item.id === horario.dia
+              );
+
+              return (
+                <div
+                  className={`horario-linha ${
+                    !horario.aberto
+                      ? 'horario-fechado'
+                      : ''
+                  }`}
+                  key={horario.dia}
+                >
+                  <label className="horario-dia">
+                    <input
+                      type="checkbox"
+                      checked={horario.aberto}
+                      onChange={(e) =>
+                        atualizarHorario(
+                          horario.dia,
+                          'aberto',
+                          e.target.checked
+                        )
+                      }
+                    />
+
+                    <span>{dia?.nome}</span>
+                  </label>
+
+                  {horario.aberto ? (
+                    <div className="horario-campos">
+                      <label>
+                        <span>Abertura</span>
+                        <input
+                          type="time"
+                          value={horario.abertura}
+                          onChange={(e) =>
+                            atualizarHorario(
+                              horario.dia,
+                              'abertura',
+                              e.target.value
+                            )
+                          }
+                        />
+                      </label>
+
+                      <span className="horario-separador">
+                        até
+                      </span>
+
+                      <label>
+                        <span>Fechamento</span>
+                        <input
+                          type="time"
+                          value={horario.fechamento}
+                          onChange={(e) =>
+                            atualizarHorario(
+                              horario.dia,
+                              'fechamento',
+                              e.target.value
+                            )
+                          }
+                        />
+                      </label>
+                    </div>
+                  ) : (
+                    <span className="horario-status-fechado">
+                      Fechado
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {intervaloAplicado && (
+            <button
+              type="button"
+              onClick={mostrarTodosDias}
+              style={{
+                alignSelf: 'flex-start',
+                marginTop: '12px',
+                padding: '10px 14px',
+                background: '#21142c',
+                color: '#d8a2ff',
+                border: '1px solid #a633f5',
+                borderRadius: '7px',
+                cursor: 'pointer'
+              }}
+            >
+              Mostrar todos os dias
+            </button>
+          )}
+
+          <p className="horario-observacao">
+            Os dias fora do intervalo aplicado ficam
+            fechados e ocultos. Use "Mostrar todos os dias"
+            para configurar exceções.
+          </p>
+        </section>
+
+        <section className="endereco-section">
+          <div className="secao-cabecalho">
+            <h2>Endereço do estabelecimento</h2>
+            <p>
+              Busque seu endereço ou selecione a posição
+              diretamente no mapa.
+            </p>
+          </div>
+
+          <div className="endereco-modos">
+            <button
+              type="button"
+              className={!modoManual ? 'ativo' : ''}
+              onClick={() => {
+                setModoManual(false);
+                setErro('');
+              }}
+            >
+              Buscar endereço
+            </button>
+
+            <button
+              type="button"
+              className={modoManual ? 'ativo' : ''}
+              onClick={() => {
+                setModoManual(true);
+                setErro('');
+              }}
+            >
+              Dados do endereço
+            </button>
+          </div>
+
+          {!modoManual ? (
+            <div className="form-group">
+              <label htmlFor="endereco-loja">
+                Endereço em Fortaleza/CE
+              </label>
+
+              <div className="endereco-busca">
+                <input
+                  id="endereco-loja"
+                  name="endereco"
+                  value={form.endereco}
+                  onChange={atualizarCampo}
+                  placeholder="Rua, número, bairro"
+                />
+
+                <button
+                  type="button"
+                  className="btn-buscar-mapa"
+                  onClick={buscarNoMapa}
+                  disabled={buscando}
+                >
+                  {buscando
+                    ? 'Buscando...'
+                    : 'Buscar no mapa'}
+                </button>
+              </div>
+
+              <small>
+                Você também pode clicar no mapa para
+                localizar sua loja.
+              </small>
+            </div>
+          ) : (
+            <div className="endereco-manual">
+              <div className="form-grid">
+                <Campo
+                  label="Rua ou avenida"
+                  name="rua"
+                  value={form.rua}
+                  onChange={atualizarCampo}
+                  required
+                  placeholder="Nome da rua"
+                />
+
+                <Campo
+                  label="Número"
+                  name="numero"
+                  value={form.numero}
+                  onChange={atualizarCampo}
+                  required
+                  placeholder="Número do imóvel"
+                />
+
+                <Campo
+                  label="Bairro"
+                  name="bairro"
+                  value={form.bairro}
+                  onChange={atualizarCampo}
+                  required
+                  placeholder="Bairro"
+                />
+
+                <div className="form-group">
+                  <label htmlFor="cep-loja">
+                    CEP
+                  </label>
+
+                  <div className="cep-busca">
+                    <input
+                      id="cep-loja"
+                      name="cep"
+                      value={form.cep}
+                      onChange={atualizarCampo}
+                      placeholder="60000-000"
+                      inputMode="numeric"
+                      maxLength={9}
+                    />
+
+                    <button
+                      type="button"
+                      onClick={consultarCEP}
+                      disabled={buscandoCEP}
+                    >
+                      {buscandoCEP
+                        ? 'Consultando...'
+                        : 'Consultar'}
+                    </button>
+                  </div>
+                </div>
+
+                <Campo
+                  label="Complemento"
+                  name="complemento"
+                  value={form.complemento}
+                  onChange={atualizarCampo}
+                  placeholder="Sala, loja ou referência"
+                />
+              </div>
+
+              <button
+                type="button"
+                className="btn-buscar-mapa buscar-manual"
+                onClick={buscarNoMapa}
+                disabled={buscando}
+              >
+                {buscando
+                  ? 'Buscando...'
+                  : 'Localizar endereço no mapa'}
+              </button>
+
+              <p className="endereco-manual-ajuda">
+                Os campos são preenchidos automaticamente
+                quando o mapa encontra os dados. Confira
+                principalmente o número, que pode não estar
+                disponível no OpenStreetMap.
+              </p>
+            </div>
+          )}
+
+          {resultados.length > 0 && (
+            <div className="resultados-endereco">
+              <h3>
+                Selecione o endereço encontrado
+              </h3>
+
+              {resultados.map((resultado, indice) => (
+                <button
+                  type="button"
+                  key={resultado.place_id || indice}
+                  onClick={() =>
+                    aplicarResultado(resultado)
+                  }
+                >
+                  <span className="resultado-icone">
+                    ⌖
+                  </span>
+                  <span>
+                    {resultado.display_name}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="fotos-section">
+          <h2>Fotos do estabelecimento</h2>
+          <p>
+            Até 4 imagens, com no máximo 5 MB cada.
+          </p>
+
+          <input
+            aria-label="Adicionar fotos do estabelecimento"
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={selecionarFotos}
+          />
+
+          {fotos.length > 0 && (
+            <div className="fotos-grid">
+              {fotos.map((foto) => (
+                <div
+                  className="foto-preview"
+                  key={foto.id}
+                >
+                  <img
+                    src={foto.url}
+                    alt={foto.nome}
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      removerFoto(foto.id)
+                    }
+                    aria-label={`Remover ${foto.nome}`}
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <small>
+            As fotos são apenas pré-visualizadas.
+            O upload será conectado ao backend depois.
+          </small>
+        </section>
+
+        <section className="mapa-section">
+          <h2>Localização no mapa</h2>
+
+          <p className="mapa-ajuda">
+            Clique no local da loja ou arraste o
+            marcador para ajustar sua posição.
+            Os dados do endereço serão consultados
+            automaticamente.
+          </p>
+
+          {identificando && (
+            <p className="mapa-ajuda">
+              Identificando endereço selecionado...
+            </p>
+          )}
+
+          {localEncontrado && (
+            <p className="local-encontrado">
+              ✓ {localEncontrado}
+            </p>
+          )}
+
+          <div className="mapa-estabelecimento">
+            <MapContainer
+              center={posicao || CENTRO_FORTALEZA}
+              zoom={posicao ? 17 : 12}
+              style={{
+                height: '100%',
+                width: '100%'
+              }}
+            >
+              <AtualizarCentro posicao={posicao} />
+
+              <SelecionarPosicao
+                onSelecionar={selecionarPosicao}
+              />
+
+              <TileLayer
+                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              />
+
+              {posicao && (
+                <MarcadorAjustavel
+                  posicao={posicao}
+                  nome={form.nome.trim()}
+                  onSelecionar={selecionarPosicao}
+                />
+              )}
+            </MapContainer>
+          </div>
+
+          <div className="mapa-legenda">
+            <span
+              className={
+                posicao ? 'confirmado' : ''
+              }
+            >
+              {posicao
+                ? '✓ Posição definida no mapa'
+                : 'Nenhuma posição selecionada'}
+            </span>
+
+            <span>Fortaleza - CE</span>
+          </div>
+        </section>
+
+        {erro && (
+          <p
+            className="mensagem-erro"
+            role="alert"
+          >
+            {erro}
+          </p>
+        )}
+
+        {aviso && (
+          <p
+            className="mensagem-sucesso"
+            role="status"
+          >
+            {aviso}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          className="btn-salvar"
+          disabled={
+            carregandoServidor ||
+            falhaConsulta ||
+            salvandoServidor
+          }
+        >
+          {salvandoServidor
+            ? 'Salvando no servidor...'
+            : cadastroExistente
+              ? 'Salvar alterações'
+              : 'Cadastrar estabelecimento'}
+        </button>
+
+        <p className="nota-salvamento">
+          Os dados do estabelecimento são armazenados
+          no servidor. As fotos ainda são somente
+          pré-visualizações locais.
+        </p>
+      </form>
+    </div>
+  );
+}
+
+========== frontend/src/components/CardDetalhesPonto.jsx ==========
+
+import React, { useEffect, useState } from 'react';
+import { useAuth } from '../context/AuthContext';
+
+function formatarData(valor) {
+  if (!valor) return '';
+
+  const data = new Date(valor);
+  if (Number.isNaN(data.getTime())) return String(valor);
+
+  return data.toLocaleString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}
+
+function obterHorarios(ponto) {
+  if (typeof ponto.horario === 'string' && ponto.horario.trim()) {
+    return ponto.horario
+      .split('|')
+      .map((parte) => parte.trim())
+      .filter(Boolean);
+  }
+
+  if (!Array.isArray(ponto.horarios)) return [];
+
+  return ponto.horarios.map((item) => {
+    if (typeof item === 'string') return item;
+    if (!item || typeof item !== 'object') return '';
+
+    const dia = item.diaSemana ?? item.dia ?? '';
+    const inicio =
+      item.abertura ?? item.horaAbertura ?? item.inicio ?? '';
+    const fim =
+      item.fechamento ?? item.horaFechamento ?? item.fim ?? '';
+
+    if (item.fechado === true) return `${dia}: Fechado`;
+    if (inicio && fim) return `${dia}: ${inicio} às ${fim}`;
+
+    return '';
+  }).filter(Boolean);
+}
+
+function montarChavePonto(ponto) {
+  return String(
+    ponto?.id ??
+      ponto?.uid ??
+      `${ponto?.tipoItem || 'LOCAL'}-${ponto?.nome || ''}`
+  );
+}
+
+function normalizarFavorito(ponto) {
+  const nicho =
+    ponto.categoriaDetalhe ||
+    String(ponto.categoria || '').replace(/_/g, ' ').trim() ||
+    'Ponto Geek';
+
+  return {
+    id: montarChavePonto(ponto),
+    nome: ponto.nome || 'Local sem nome',
+    nicho,
+    tipoItem: ponto.tipoItem || 'ESTABELECIMENTO',
+    endereco: ponto.endereco || ''
+  };
+}
+
+function lerFavoritosStorage(chave) {
+  if (!chave) return [];
+
+  try {
+    const raw = JSON.parse(localStorage.getItem(chave) || '[]');
+    return Array.isArray(raw) ? raw : [];
+  } catch {
+    return [];
+  }
+}
+
+function mesmoFavorito(item, ponto, ehEvento) {
+  if (ehEvento) {
+    const nome = typeof item === 'string'
+      ? item
+      : item?.nome;
+
+    return nome === ponto.nome;
+  }
+
+  if (typeof item === 'string') {
+    return item === ponto.nome;
+  }
+
+  const chaveAtual = montarChavePonto(ponto);
+
+  return (
+    String(item?.id ?? '') === chaveAtual ||
+    (item?.nome && item.nome === ponto.nome)
+  );
+}
+
+function Campo({ titulo, children }) {
+  if (children == null || children === '') return null;
+
+  return (
+    <div className="meta-item">
+      <span className="meta-label">{titulo}</span>
+      <span className="meta-valor">{children}</span>
+    </div>
+  );
+}
+
+export default function CardDetalhesPonto({
+  ponto,
+  pontosAgrupados = [],
+  calculandoRota,
+  aoFechar,
+  aoSelecionarPonto,
+  aoTracarRota,
+  aoFavoritar,
+  aoAvaliar
+}) {
+  const { user, isAuthenticated, requireAuth } = useAuth();
+
+  const identificador = isAuthenticated
+    ? user?.id != null
+      ? String(user.id)
+      : user?.email?.trim().toLowerCase()
+    : null;
+
+  const chaveFavoritos = identificador
+    ? `spawnpoint_perfil_${identificador}_favoritos`
+    : null;
+
+  const chaveEventos = identificador
+    ? `spawnpoint_perfil_${identificador}_eventos`
+    : null;
+
+  const ehEvento = ponto?.tipoItem === 'EVENTO';
+
+  const chaveStorage = ehEvento
+    ? chaveEventos
+    : chaveFavoritos;
+
+  const [ehFavorito, setEhFavorito] = useState(false);
+
+  useEffect(() => {
+    if (!ponto || !chaveStorage) {
+      setEhFavorito(false);
+      return;
+    }
+
+    const lista = lerFavoritosStorage(chaveStorage);
+
+    const existe = lista.some((item) =>
+      mesmoFavorito(item, ponto, ehEvento)
+    );
+
+    setEhFavorito(existe);
+  }, [ponto, chaveStorage, ehEvento]);
+
+  if (!ponto) return null;
+
+  const ehEstabelecimento = ponto.tipoItem === 'ESTABELECIMENTO';
+  const horarios = ehEstabelecimento ? obterHorarios(ponto) : [];
+
+  function handleAlternarFavorito() {
+    requireAuth(() => {
+      if (!chaveStorage) return;
+
+      const lista = lerFavoritosStorage(chaveStorage);
+
+      const jaExiste = lista.some((item) =>
+        mesmoFavorito(item, ponto, ehEvento)
+      );
+
+      const novaLista = jaExiste
+        ? lista.filter((item) =>
+            !mesmoFavorito(item, ponto, ehEvento)
+          )
+        : [
+            ...lista,
+            ehEvento
+              ? ponto.nome
+              : normalizarFavorito(ponto)
+          ];
+
+      try {
+        localStorage.setItem(
+          chaveStorage,
+          JSON.stringify(novaLista)
+        );
+
+        setEhFavorito(!jaExiste);
+
+        if (!jaExiste && typeof aoFavoritar === 'function') {
+          aoFavoritar(ponto, true);
+        }
+      } catch {
+        setEhFavorito(jaExiste);
+      }
+    });
+  }
+
+  return (
+    <aside className="detalhe-card">
+      <div className="detalhe-card-header">
+        <span
+          className={`detalhe-badge ${
+            ehEvento ? 'badge-evento' : 'badge-local'
+          }`}
+        >
+          {ponto.tipoItem}
+        </span>
+
+        <button
+          type="button"
+          className="btn-fechar"
+          onClick={aoFechar}
+          aria-label="Fechar detalhes"
+        >
+          ×
+        </button>
+      </div>
+
+      {pontosAgrupados.length > 1 && (
+        <div
+          style={{
+            marginBottom: 16,
+            padding: 12,
+            border: '1px solid #48404a',
+            borderRadius: 10,
+            background: '#17141b'
+          }}
+        >
+          <p style={{ margin: '0 0 10px', fontSize: 13 }}>
+            {pontosAgrupados.length} itens neste local
+          </p>
+
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: 8
+            }}
+          >
+            {pontosAgrupados.map((item) => (
+              <button
+                key={item.uid}
+                type="button"
+                onClick={() => aoSelecionarPonto(item)}
+                style={{
+                  padding: '8px 10px',
+                  borderRadius: 8,
+                  border: item.uid === ponto.uid
+                    ? '1px solid #ff7a00'
+                    : '1px solid #514653',
+                  background: item.uid === ponto.uid
+                    ? '#40250f'
+                    : '#242029',
+                  color: '#fff',
+                  cursor: 'pointer',
+                  fontSize: 12
+                }}
+              >
+                {item.tipoItem === 'EVENTO' ? '🎮' : '🏪'} {item.nome}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <h3 className="detalhe-titulo">{ponto.nome}</h3>
+
+      {ponto.categoriaDetalhe && (
+        <p className="detalhe-descricao">
+          {ponto.categoriaDetalhe}
+        </p>
+      )}
+
+      {ponto.descricao && (
+        <p className="detalhe-descricao">
+          {ponto.descricao}
+        </p>
+      )}
+
+      <div className="detalhe-meta">
+        {ehEstabelecimento && (
+          <Campo titulo="CATEGORIA">
+            {String(ponto.categoria || '').replace(/_/g, ' ')}
+          </Campo>
+        )}
+
+        {ehEvento && (
+          <>
+            <Campo titulo="RESPONSÁVEL">
+              {ponto.empresaNome}
+            </Campo>
+
+            <Campo titulo="DATA E HORÁRIO">
+              {formatarData(ponto.dataHora)}
+            </Campo>
+
+            <Campo titulo="FORMATO">
+              {ponto.formato}
+            </Campo>
+
+            {ponto.vagas != null && (
+              <Campo titulo="VAGAS">
+                {ponto.vagasOcupadas != null
+                  ? `${ponto.vagasOcupadas} de ${ponto.vagas} ocupadas`
+                  : `${ponto.vagas} vagas`}
+              </Campo>
+            )}
+
+            <Campo titulo="REGRAS">
+              {ponto.regras}
+            </Campo>
+
+            <Campo titulo="PREMIAÇÃO">
+              {ponto.premiacao}
+            </Campo>
+          </>
+        )}
+
+        <Campo titulo="ENDEREÇO">
+          {ponto.endereco}
+        </Campo>
+
+        {ehEstabelecimento && horarios.length > 0 && (
+          <div className="meta-item">
+            <span className="meta-label">
+              HORÁRIO DE FUNCIONAMENTO
+            </span>
+
+            <div className="meta-valor">
+              {horarios.map((horario, indice) => (
+                <div key={`${indice}-${horario}`}>
+                  {horario}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <button
+        type="button"
+        className="btn-ver-rota"
+        onClick={() => aoTracarRota(ponto)}
+        disabled={calculandoRota}
+      >
+        {calculandoRota
+          ? 'CALCULANDO ROTA...'
+          : 'VER ROTA ATÉ AQUI'}
+      </button>
+
+      <div className="detalhe-acoes-secundarias">
+        <button
+          type="button"
+          className="btn-favoritar-card"
+          onClick={handleAlternarFavorito}
+        >
+          {ehFavorito ? 'Favoritado ★' : 'Favoritar'}
+        </button>
+
+        <button
+          type="button"
+          className="btn-avaliar-card"
+          onClick={() => aoAvaliar(ponto)}
+        >
+          Avaliar
+        </button>
+      </div>
+    </aside>
+  );
+}
+
+========== frontend/src/pages/Mapa.jsx ==========
+
+import { useEffect, useMemo, useState } from 'react';
+import { MapContainer, TileLayer, Marker, Polyline } from 'react-leaflet';
+import { Link } from 'react-router-dom';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import './Mapa.css';
+
+import { createSpawnPin } from '../components/SpawnPin';
+import PainelPesquisa from '../components/PainelPesquisa';
+import BarraNavegacao from '../components/BarraNavegacao';
+import Toast from '../components/Toast';
+import CardDetalhesPonto from '../components/CardDetalhesPonto';
+import ResumoRota from '../components/ResumoRota';
+import {
+  MapClickHandler,
+  MapController,
+  iconeUsuario
+} from '../components/ControlesMapa';
+import {
+  carregarPontosDoMapa,
+  calcularRotaOSRM
+} from '../services/mapaService';
+import { useAuth } from '../context/AuthContext';
+
+const FILTROS = {
+  BOARDGAMES: ['BOARD', 'BOARDGAMES'],
+  GAMES: ['LAN', 'GAMES', 'ARCADE'],
+  FOOD: ['RESTAURANTE', 'LANCHONETE', 'CAFETERIA', 'BAR_TEMATICO'],
+  COMIDA: ['RESTAURANTE', 'LANCHONETE', 'CAFETERIA', 'BAR_TEMATICO'],
+  LOJAS: ['LOJA'],
+  RESTAURANTES: ['RESTAURANTE'],
+  LANCHONETES: ['LANCHONETE'],
+  CAFETERIAS: ['CAFETERIA'],
+  'BARES TEMATICOS': ['BAR_TEMATICO']
+};
+
+const normalizar = (valor) =>
+  String(valor ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/_/g, ' ')
+    .toUpperCase()
+    .trim();
+
+
+function agruparPontos(pontos) {
+  const grupos = [];
+
+  const normalizarEndereco = (valor) =>
+    String(valor ?? '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toUpperCase()
+      .replace(/\b(RUA|R\.|AVENIDA|AV\.)\b/g, '')
+      .replace(/[^A-Z0-9]/g, '');
+
+  pontos.forEach((ponto) => {
+    const latitude = Number(ponto.lat);
+    const longitude = Number(ponto.lng);
+    const endereco = normalizarEndereco(ponto.endereco);
+
+    let grupo = grupos.find((atual) => {
+      const mesmaCoordenada =
+        Math.abs(atual.lat - latitude) < 0.00001 &&
+        Math.abs(atual.lng - longitude) < 0.00001;
+
+      const mesmoEndereco =
+        endereco.length > 8 &&
+        atual.endereco === endereco;
+
+      return mesmaCoordenada || mesmoEndereco;
+    });
+
+    if (!grupo) {
+      grupo = {
+        chave: ponto.uid,
+        lat: latitude,
+        lng: longitude,
+        endereco,
+        itens: []
+      };
+
+      grupos.push(grupo);
+    }
+
+    grupo.itens.push(ponto);
+  });
+
+  return grupos.map((grupo) => {
+    const prioridade = {
+      ESTABELECIMENTO: 0,
+      LOCAL: 1,
+      EVENTO: 2
+    };
+
+    const itens = [...grupo.itens].sort(
+      (a, b) =>
+        (prioridade[a.tipoItem] ?? 3) -
+        (prioridade[b.tipoItem] ?? 3)
+    );
+
+    const principal = itens[0];
+
+    return {
+      ...grupo,
+      lat: Number(principal.lat),
+      lng: Number(principal.lng),
+      itens,
+      principal
+    };
+  });
+}
+
+
+export default function Mapa() {
+  const { user, isAuthenticated, logout, requireAuth } = useAuth();
+
+  const ehLojista = isAuthenticated && user?.tipo === 'COMPANY';
+
+  const [textoPesquisa, setTextoPesquisa] = useState('');
+  const [categoriaSelecionada, setCategoriaSelecionada] = useState('TODOS');
+  const [bairroSelecionado, setBairroSelecionado] = useState('');
+  const [pontosMapa, setPontosMapa] = useState([]);
+  const [carregando, setCarregando] = useState(true);
+  const [toast, setToast] = useState({ msg: '', type: '' });
+
+  const [pontoSelecionado, setPontoSelecionado] = useState(null);
+  const [centroMapa, setCentroMapa] = useState(null);
+
+  const [posicaoUsuario, setPosicaoUsuario] = useState(null);
+  const [rotaCoordenadas, setRotaCoordenadas] = useState([]);
+  const [infoRota, setInfoRota] = useState(null);
+  const [calculandoRota, setCalculandoRota] = useState(false);
+
+  useEffect(() => {
+    let ativo = true;
+
+    carregarPontosDoMapa()
+      .then((dados) => {
+        if (!ativo) return;
+
+        setPontosMapa(
+          (Array.isArray(dados) ? dados : []).filter((local) =>
+            local.lat != null &&
+            local.lng != null &&
+            Number.isFinite(Number(local.lat)) &&
+            Number.isFinite(Number(local.lng)) &&
+            local.ativo !== false
+          )
+        );
+      })
+      .catch((erro) => {
+        if (ativo) {
+          setToast({
+            msg: erro.message || 'Não foi possível carregar os pontos.',
+            type: 'error'
+          });
+        }
+      })
+      .finally(() => {
+        if (ativo) setCarregando(false);
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, []);
+
+  const handleFavoritar = (local) => {
+    requireAuth(() => {
+      console.log(`Ponto ${local.nome} adicionado aos favoritos!`);
+      setToast({
+        msg: `${local.nome} adicionado aos favoritos!`,
+        type: 'success'
+      });
+    });
+  };
+
+  const handleAvaliar = (local) => {
+    requireAuth(() => {
+      console.log(`Abrindo formulário de avaliação para ${local.nome}`);
+      setToast({
+        msg: `Avaliação de ${local.nome} em desenvolvimento.`,
+        type: 'success'
+      });
+    });
+  };
+
+  const limparRota = () => {
+    setRotaCoordenadas([]);
+    setInfoRota(null);
+  };
+
+  const handleTracarRota = (destino) => {
+    requireAuth(() => {
+      if (!navigator.geolocation) {
+        setToast({
+          msg: 'Seu navegador não suporta geolocalização.',
+          type: 'error'
+        });
+        return;
+      }
+
+      setCalculandoRota(true);
+
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const origem = [
+            pos.coords.latitude,
+            pos.coords.longitude
+          ];
+
+          setPosicaoUsuario(origem);
+
+          try {
+            const { coordenadas, resumo } = await calcularRotaOSRM(
+              origem,
+              destino
+            );
+
+            setRotaCoordenadas(coordenadas);
+            setInfoRota({
+              ...resumo,
+              destinoUid: destino.uid
+            });
+          } catch {
+            setToast({
+              msg: 'Não foi possível calcular a rota agora.',
+              type: 'error'
+            });
+          } finally {
+            setCalculandoRota(false);
+          }
+        },
+        () => {
+          setCalculandoRota(false);
+          setToast({
+            msg: 'Permita o acesso à localização para traçar a rota.',
+            type: 'error'
+          });
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 10000
+        }
+      );
+    });
+  };
+
+  const locaisFiltrados = useMemo(() => {
+    const termo = normalizar(textoPesquisa);
+    const categoria = normalizar(categoriaSelecionada);
+    const bairro = normalizar(bairroSelecionado);
+
+    return pontosMapa.filter((local) => {
+      const categoriaLocal = normalizar(local.categoria);
+      const tipoItem = normalizar(local.tipoItem);
+
+      const bateTexto =
+        !termo ||
+        [
+          local.nome,
+          local.categoria,
+          local.categoriaDetalhe,
+          local.endereco,
+          local.bairro,
+          local.descricao,
+          local.empresaNome
+        ].some((campo) => normalizar(campo).includes(termo));
+
+      let bateCategoria = categoria === 'TODOS';
+
+      if (!bateCategoria) {
+        if (categoria === 'EVENTOS') {
+          bateCategoria = tipoItem === 'EVENTO';
+        } else if (categoria === 'ESTABELECIMENTOS') {
+          bateCategoria = tipoItem === 'ESTABELECIMENTO';
+        } else {
+          const categoriasAceitas = FILTROS[categoria];
+
+          bateCategoria = categoriasAceitas
+            ? categoriasAceitas.includes(
+                categoriaLocal.replace(/ /g, '_')
+              )
+            : categoriaLocal === categoria;
+        }
+      }
+
+      const bateBairro =
+        !bairro ||
+        normalizar(local.bairro).includes(bairro) ||
+        normalizar(local.endereco).includes(bairro);
+
+      return bateTexto && bateCategoria && bateBairro;
+    });
+  }, [
+    pontosMapa,
+    textoPesquisa,
+    categoriaSelecionada,
+    bairroSelecionado
+  ]);
+
+  const gruposMapa = useMemo(
+    () => agruparPontos(locaisFiltrados),
+    [locaisFiltrados]
+  );
+
+  const grupoSelecionado = useMemo(() => {
+    if (!pontoSelecionado) return null;
+
+    return gruposMapa.find((grupo) =>
+      grupo.itens.some(
+        (item) => item.uid === pontoSelecionado.uid
+      )
+    ) || null;
+  }, [gruposMapa, pontoSelecionado]);
+
+  useEffect(() => {
+    if (
+      pontoSelecionado &&
+      !locaisFiltrados.some(
+        (local) => local.uid === pontoSelecionado.uid
+      )
+    ) {
+      setPontoSelecionado(null);
+    }
+
+    if (
+      infoRota?.destinoUid &&
+      !locaisFiltrados.some(
+        (local) => local.uid === infoRota.destinoUid
+      )
+    ) {
+      limparRota();
+    }
+  }, [locaisFiltrados, pontoSelecionado, infoRota]);
+
+  const selecionarPonto = (ponto) => {
+    if (pontoSelecionado?.uid !== ponto.uid) {
+      limparRota();
+    }
+
+    setPontoSelecionado(ponto);
+    setCentroMapa([
+      Number(ponto.lat),
+      Number(ponto.lng)
+    ]);
+  };
+
+  return (
+    <div className="mapa-wrapper">
+      <Toast
+        message={toast.msg}
+        type={toast.type}
+        onClose={() => setToast({ msg: '', type: '' })}
+      />
+
+      {ehLojista ? (
+        <Link
+          to="/lojista/visao-geral"
+          className="btn-outline-orange"
+          style={popupStyles.voltar}
+        >
+          ← Voltar ao painel
+        </Link>
+      ) : (
+        <BarraNavegacao
+          logado={isAuthenticated}
+          handleLogout={logout}
+        />
+      )}
+
+      <PainelPesquisa
+        texto={textoPesquisa}
+        aoDigitar={setTextoPesquisa}
+        categoriaSelecionada={categoriaSelecionada}
+        bairroSelecionado={bairroSelecionado}
+        aoAplicarFiltros={({ categoria, bairro }) => {
+          setCategoriaSelecionada(categoria);
+          setBairroSelecionado(bairro);
+        }}
+      />
+
+      {carregando && (
+        <div className="hud-status-banner">
+          Sincronizando pontos com o servidor...
+        </div>
+      )}
+
+      <CardDetalhesPonto
+        ponto={pontoSelecionado}
+        pontosAgrupados={grupoSelecionado?.itens || []}
+        calculandoRota={calculandoRota}
+        aoFechar={() => setPontoSelecionado(null)}
+        aoSelecionarPonto={selecionarPonto}
+        aoTracarRota={handleTracarRota}
+        aoFavoritar={handleFavoritar}
+        aoAvaliar={handleAvaliar}
+      />
+
+      <ResumoRota
+        infoRota={infoRota}
+        aoLimpar={limparRota}
+      />
+
+      <MapContainer
+        center={[-3.7327, -38.5270]}
+        zoom={13}
+        className="map-container custom-map-filter"
+        zoomControl={false}
+      >
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
+
+        <MapClickHandler
+          aoClicarFora={() => setPontoSelecionado(null)}
+        />
+
+        <MapController
+          centro={centroMapa}
+          rotaCoordenadas={rotaCoordenadas}
+        />
+
+        {posicaoUsuario && (
+          <Marker
+            position={posicaoUsuario}
+            icon={iconeUsuario}
+          />
+        )}
+
+        {rotaCoordenadas.length > 0 && (
+          <Polyline
+            positions={rotaCoordenadas}
+            pathOptions={{
+              color: '#ff6b00',
+              weight: 5,
+              opacity: 0.9
+            }}
+          />
+        )}
+
+        {gruposMapa.map((grupo) => (
+          <Marker
+            key={grupo.chave}
+            position={[grupo.lat, grupo.lng]}
+            icon={createSpawnPin(
+              grupo.principal.cor,
+              grupo.principal.icone
+            )}
+            eventHandlers={{
+              click: (e) => {
+                L.DomEvent.stopPropagation(e);
+
+                const atual = grupo.itens.find(
+                  (item) => item.uid === pontoSelecionado?.uid
+                );
+
+                selecionarPonto(atual || grupo.principal);
+              }
+            }}
+          />
+        ))}
+      </MapContainer>
+    </div>
+  );
+}
+
+const popupStyles = {
+  voltar: {
+    position: 'absolute',
+    top: '20px',
+    right: '40px',
+    zIndex: 1100,
+    backgroundColor: '#121212',
+    textDecoration: 'none'
+  }
+};

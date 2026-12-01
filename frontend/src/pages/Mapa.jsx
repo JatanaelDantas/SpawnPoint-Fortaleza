@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { MapContainer, TileLayer, Marker, Polyline } from 'react-leaflet';
 import { Link } from 'react-router-dom';
 import L from 'leaflet';
@@ -12,6 +12,7 @@ import BarraNavegacao from '../components/BarraNavegacao';
 import Toast from '../components/Toast';
 import CardDetalhesPonto from '../components/CardDetalhesPonto';
 import ResumoRota from '../components/ResumoRota';
+import ModalAvaliacao from '../components/ModalAvaliacao';
 import {
   MapClickHandler,
   MapController,
@@ -43,6 +44,27 @@ const normalizar = (valor) =>
     .toUpperCase()
     .trim();
 
+function obterLocalizacao(opcoes) {
+  return new Promise((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition(resolve, reject, opcoes);
+  });
+}
+
+function mensagemErroLocalizacao(erro) {
+  if (erro?.code === 1) {
+    return 'O acesso à localização foi negado. Confira a permissão deste site no navegador e a localização do sistema.';
+  }
+
+  if (erro?.code === 2) {
+    return 'Sua localização está indisponível. Verifique se a localização do dispositivo está ativada e tente novamente.';
+  }
+
+  if (erro?.code === 3) {
+    return 'Não foi possível obter sua localização a tempo. Verifique a localização do dispositivo e tente novamente.';
+  }
+
+  return 'Não foi possível obter sua localização. Tente novamente.';
+}
 
 function agruparPontos(pontos) {
   const grupos = [];
@@ -112,7 +134,6 @@ function agruparPontos(pontos) {
   });
 }
 
-
 export default function Mapa() {
   const { user, isAuthenticated, logout, requireAuth } = useAuth();
 
@@ -127,11 +148,14 @@ export default function Mapa() {
 
   const [pontoSelecionado, setPontoSelecionado] = useState(null);
   const [centroMapa, setCentroMapa] = useState(null);
+  const [estabelecimentoAvaliacao, setEstabelecimentoAvaliacao] = useState(null);
+  const [versaoAvaliacoes, setVersaoAvaliacoes] = useState(0);
 
   const [posicaoUsuario, setPosicaoUsuario] = useState(null);
   const [rotaCoordenadas, setRotaCoordenadas] = useState([]);
   const [infoRota, setInfoRota] = useState(null);
   const [calculandoRota, setCalculandoRota] = useState(false);
+  const calculandoRotaRef = useRef(false);
 
   useEffect(() => {
     let ativo = true;
@@ -168,6 +192,8 @@ export default function Mapa() {
   }, []);
 
   const handleFavoritar = (local) => {
+    if (ehLojista) return;
+
     requireAuth(() => {
       console.log(`Ponto ${local.nome} adicionado aos favoritos!`);
       setToast({
@@ -178,12 +204,26 @@ export default function Mapa() {
   };
 
   const handleAvaliar = (local) => {
+    if (
+      ehLojista ||
+      (isAuthenticated && user?.tipo !== 'USER') ||
+      local?.tipoItem !== 'ESTABELECIMENTO' ||
+      !local?.id
+    ) {
+      return;
+    }
+
     requireAuth(() => {
-      console.log(`Abrindo formulário de avaliação para ${local.nome}`);
-      setToast({
-        msg: `Avaliação de ${local.nome} em desenvolvimento.`,
-        type: 'success'
-      });
+      setEstabelecimentoAvaliacao(local);
+    });
+  };
+
+  const handleAvaliacaoSalva = () => {
+    setEstabelecimentoAvaliacao(null);
+    setVersaoAvaliacoes((anterior) => anterior + 1);
+    setToast({
+      msg: 'Avaliação salva com sucesso!',
+      type: 'success'
     });
   };
 
@@ -193,58 +233,102 @@ export default function Mapa() {
   };
 
   const handleTracarRota = (destino) => {
-    requireAuth(() => {
-      if (!navigator.geolocation) {
+    if (calculandoRotaRef.current) return;
+
+    requireAuth(async () => {
+      if (calculandoRotaRef.current) return;
+
+      if (!window.isSecureContext) {
         setToast({
-          msg: 'Seu navegador não suporta geolocalização.',
+          msg: 'A localização exige uma conexão segura ou localhost.',
           type: 'error'
         });
         return;
       }
 
+      if (!navigator.geolocation) {
+        setToast({
+          msg: 'Seu navegador não oferece suporte à localização.',
+          type: 'error'
+        });
+        return;
+      }
+
+      if (
+        !Number.isFinite(Number(destino?.lat)) ||
+        !Number.isFinite(Number(destino?.lng))
+      ) {
+        setToast({
+          msg: 'Este local não possui uma posição válida no mapa.',
+          type: 'error'
+        });
+        return;
+      }
+
+      calculandoRotaRef.current = true;
       setCalculandoRota(true);
+      setToast({ msg: '', type: '' });
 
-      navigator.geolocation.getCurrentPosition(
-        async (pos) => {
-          const origem = [
-            pos.coords.latitude,
-            pos.coords.longitude
-          ];
+      try {
+        let posicao;
 
-          setPosicaoUsuario(origem);
+        try {
+          posicao = await obterLocalizacao({
+            enableHighAccuracy: false,
+            timeout: 15000,
+            maximumAge: 60000
+          });
+        } catch (primeiroErro) {
+          if (primeiroErro?.code === 1) throw primeiroErro;
 
           try {
-            const { coordenadas, resumo } = await calcularRotaOSRM(
-              origem,
-              destino
-            );
-
-            setRotaCoordenadas(coordenadas);
-            setInfoRota({
-              ...resumo,
-              destinoUid: destino.uid
+            posicao = await obterLocalizacao({
+              enableHighAccuracy: true,
+              timeout: 25000,
+              maximumAge: 120000
             });
-          } catch {
-            setToast({
-              msg: 'Não foi possível calcular a rota agora.',
-              type: 'error'
-            });
-          } finally {
-            setCalculandoRota(false);
+          } catch (segundoErro) {
+            throw segundoErro;
           }
-        },
-        () => {
-          setCalculandoRota(false);
+        }
+
+        const origem = [
+          posicao.coords.latitude,
+          posicao.coords.longitude
+        ];
+
+        setPosicaoUsuario(origem);
+
+        try {
+          const { coordenadas, resumo } = await calcularRotaOSRM(
+            origem,
+            destino
+          );
+
+          if (!Array.isArray(coordenadas) || coordenadas.length < 2) {
+            throw new Error('O serviço de rotas não retornou um trajeto válido.');
+          }
+
+          setRotaCoordenadas(coordenadas);
+          setInfoRota({
+            ...resumo,
+            destinoUid: destino.uid
+          });
+        } catch (erroRota) {
           setToast({
-            msg: 'Permita o acesso à localização para traçar a rota.',
+            msg: erroRota?.message || 'Não foi possível calcular a rota agora.',
             type: 'error'
           });
-        },
-        {
-          enableHighAccuracy: true,
-          timeout: 10000
         }
-      );
+      } catch (erroLocalizacao) {
+        setToast({
+          msg: mensagemErroLocalizacao(erroLocalizacao),
+          type: 'error'
+        });
+      } finally {
+        calculandoRotaRef.current = false;
+        setCalculandoRota(false);
+      }
     });
   };
 
@@ -384,7 +468,7 @@ export default function Mapa() {
 
       {carregando && (
         <div className="hud-status-banner">
-          Sincronizando pontos com o servidor...
+          Carregando pontos...
         </div>
       )}
 
@@ -397,7 +481,16 @@ export default function Mapa() {
         aoTracarRota={handleTracarRota}
         aoFavoritar={handleFavoritar}
         aoAvaliar={handleAvaliar}
+        versaoAvaliacoes={versaoAvaliacoes}
       />
+
+      {estabelecimentoAvaliacao && (
+        <ModalAvaliacao
+          estabelecimento={estabelecimentoAvaliacao}
+          aoFechar={() => setEstabelecimentoAvaliacao(null)}
+          aoSalvar={handleAvaliacaoSalva}
+        />
+      )}
 
       <ResumoRota
         infoRota={infoRota}

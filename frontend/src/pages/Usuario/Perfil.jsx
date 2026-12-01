@@ -464,14 +464,18 @@ function PerfilConteudo({ identificador }) {
   function handleRemoverFoto() {
     if (!carregado) return;
 
-    localStorage.removeItem(STORAGE_KEY_AVATAR);
-    setFotoPerfil('');
+    try {
+      localStorage.removeItem(STORAGE_KEY_AVATAR);
+      setFotoPerfil('');
 
-    window.dispatchEvent(
-      new Event('spawnpoint:avatar-atualizado')
-    );
+      window.dispatchEvent(
+        new Event('spawnpoint:avatar-atualizado')
+      );
 
-    mostrarFeedback('Foto removida. Voltando para a inicial do jogador.');
+      mostrarFeedback('Foto removida. Voltando para a inicial do jogador.');
+    } catch {
+      mostrarFeedback('Não foi possível remover a foto.');
+    }
   }
 
   function handleSalvarPerfil(e) {
@@ -564,6 +568,12 @@ function PerfilConteudo({ identificador }) {
     }
   }
 
+  function handleSolicitarSaida() {
+    window.dispatchEvent(
+      new Event('spawnpoint:confirmar-saida')
+    );
+  }
+
   const inicialAvatar =
     (apelido || nomeBase).trim().charAt(0).toUpperCase() || 'P';
 
@@ -576,10 +586,7 @@ function PerfilConteudo({ identificador }) {
       (item) => String(item.id) === String(id)
     );
 
-    return {
-      id,
-      evento
-    };
+    return { id, evento };
   });
 
   if (!carregado) {
@@ -663,22 +670,65 @@ function PerfilConteudo({ identificador }) {
               </div>
             </div>
 
-            <div className="perfil-acoes-topo">
+            <div
+              className="perfil-acoes-topo"
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'flex-end',
+                justifyContent: 'center',
+                gap: '16px',
+                marginLeft: 'auto'
+              }}
+            >
               <button
                 type="button"
-                className="perfil-btn-primario"
-                onClick={() => navigate('/mapa')}
+                className="perfil-btn-sair-conta"
+                onClick={handleSolicitarSaida}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  minHeight: '44px',
+                  padding: '12px 20px',
+                  border: '1px solid #ff7a00',
+                  borderRadius: '8px',
+                  background: 'rgba(255, 122, 0, 0.12)',
+                  color: '#ffb278',
+                  fontSize: '13px',
+                  fontWeight: 800,
+                  cursor: 'pointer'
+                }}
               >
-                Abrir Mapa
+                SAIR DA CONTA
               </button>
 
-              <button
-                type="button"
-                className="perfil-btn-secundario"
-                onClick={() => navigate('/eventos')}
+              <div
+                className="perfil-acoes-atalhos"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'flex-end',
+                  flexWrap: 'wrap',
+                  gap: '12px'
+                }}
               >
-                Ver Eventos
-              </button>
+                <button
+                  type="button"
+                  className="perfil-btn-primario"
+                  onClick={() => navigate('/mapa')}
+                >
+                  Abrir Mapa
+                </button>
+
+                <button
+                  type="button"
+                  className="perfil-btn-secundario"
+                  onClick={() => navigate('/eventos')}
+                >
+                  Ver Eventos
+                </button>
+              </div>
             </div>
           </section>
 
@@ -846,15 +896,12 @@ function PerfilConteudo({ identificador }) {
                   <option value="TCG & Jogos de Tabuleiro">
                     TCG & Jogos de Tabuleiro
                   </option>
-
                   <option value="Console & FGC">
                     Console & FGC
                   </option>
-
                   <option value="RPG & Cultura Geek">
                     RPG & Cultura Geek
                   </option>
-
                   <option value="Eventos & Campeonatos">
                     Eventos & Campeonatos
                   </option>
@@ -874,15 +921,12 @@ function PerfilConteudo({ identificador }) {
                   <option value="Aldeota & Meireles">
                     Aldeota & Meireles
                   </option>
-
                   <option value="Centro & Benfica">
                     Centro & Benfica
                   </option>
-
                   <option value="Sul & Edson Queiroz">
                     Sul & Edson Queiroz
                   </option>
-
                   <option value="Toda Fortaleza">
                     Toda Fortaleza
                   </option>

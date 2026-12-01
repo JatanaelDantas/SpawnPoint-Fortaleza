@@ -1,6 +1,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { buscarResumoAvaliacoes } from '../services/avaliacoes';
 
 function formatarData(valor) {
   if (!valor) return '';
@@ -118,9 +119,11 @@ export default function CardDetalhesPonto({
   aoSelecionarPonto,
   aoTracarRota,
   aoFavoritar,
-  aoAvaliar
+  aoAvaliar,
+  versaoAvaliacoes = 0
 }) {
   const { user, isAuthenticated, requireAuth } = useAuth();
+  const ehLojista = isAuthenticated && user?.tipo === 'COMPANY';
 
   const identificador = isAuthenticated
     ? user?.id != null
@@ -137,12 +140,16 @@ export default function CardDetalhesPonto({
     : null;
 
   const ehEvento = ponto?.tipoItem === 'EVENTO';
+  const ehEstabelecimento = ponto?.tipoItem === 'ESTABELECIMENTO';
 
   const chaveStorage = ehEvento
     ? chaveEventos
     : chaveFavoritos;
 
   const [ehFavorito, setEhFavorito] = useState(false);
+  const [resumoAvaliacoes, setResumoAvaliacoes] = useState(null);
+  const [carregandoAvaliacoes, setCarregandoAvaliacoes] = useState(false);
+  const [erroAvaliacoes, setErroAvaliacoes] = useState(false);
 
   useEffect(() => {
     if (!ponto || !chaveStorage) {
@@ -159,12 +166,58 @@ export default function CardDetalhesPonto({
     setEhFavorito(existe);
   }, [ponto, chaveStorage, ehEvento]);
 
+  useEffect(() => {
+    if (!ehEstabelecimento || ponto?.id == null) {
+      setResumoAvaliacoes(null);
+      setCarregandoAvaliacoes(false);
+      setErroAvaliacoes(false);
+      return;
+    }
+
+    let ativo = true;
+
+    setResumoAvaliacoes(null);
+    setCarregandoAvaliacoes(true);
+    setErroAvaliacoes(false);
+
+    buscarResumoAvaliacoes(ponto.id)
+      .then((resumo) => {
+        if (!ativo) return;
+        setResumoAvaliacoes(resumo);
+      })
+      .catch(() => {
+        if (!ativo) return;
+        setErroAvaliacoes(true);
+      })
+      .finally(() => {
+        if (ativo) setCarregandoAvaliacoes(false);
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, [ehEstabelecimento, ponto?.id, versaoAvaliacoes]);
+
   if (!ponto) return null;
 
-  const ehEstabelecimento = ponto.tipoItem === 'ESTABELECIMENTO';
   const horarios = ehEstabelecimento ? obterHorarios(ponto) : [];
 
+  const totalAvaliacoes = Number(
+    resumoAvaliacoes?.totalAvaliacoes ?? 0
+  );
+
+  const notaMedia = Number(
+    resumoAvaliacoes?.notaMedia ?? 0
+  );
+
+  const notaFormatada = notaMedia.toLocaleString('pt-BR', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1
+  });
+
   function handleAlternarFavorito() {
+    if (ehLojista) return;
+
     requireAuth(() => {
       if (!chaveStorage) return;
 
@@ -284,6 +337,74 @@ export default function CardDetalhesPonto({
         </p>
       )}
 
+      {ehEstabelecimento && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 9,
+            flexWrap: 'wrap',
+            margin: '16px 0',
+            padding: '12px 14px',
+            borderRadius: 10,
+            background: '#17141b',
+            border: '1px solid #38313b'
+          }}
+        >
+          {carregandoAvaliacoes ? (
+            <span style={{ color: '#a9a4ad', fontSize: 13 }}>
+              Carregando avaliações...
+            </span>
+          ) : erroAvaliacoes ? (
+            <span style={{ color: '#a9a4ad', fontSize: 13 }}>
+              Avaliações indisponíveis no momento
+            </span>
+          ) : totalAvaliacoes > 0 ? (
+            <>
+              <span
+                style={{
+                  color: '#ff9a00',
+                  fontSize: 22,
+                  lineHeight: 1
+                }}
+              >
+                ★
+              </span>
+
+              <strong
+                style={{
+                  color: '#fff',
+                  fontSize: 18
+                }}
+              >
+                {notaFormatada}
+              </strong>
+
+              <span
+                style={{
+                  color: '#aaa4ad',
+                  fontSize: 13
+                }}
+              >
+                ({totalAvaliacoes}{' '}
+                {totalAvaliacoes === 1
+                  ? 'avaliação'
+                  : 'avaliações'})
+              </span>
+            </>
+          ) : (
+            <span
+              style={{
+                color: '#aaa4ad',
+                fontSize: 13
+              }}
+            >
+              ☆ Ainda não avaliado
+            </span>
+          )}
+        </div>
+      )}
+
       <div className="detalhe-meta">
         {ehEstabelecimento && (
           <Campo titulo="CATEGORIA">
@@ -355,23 +476,27 @@ export default function CardDetalhesPonto({
           : 'VER ROTA ATÉ AQUI'}
       </button>
 
-      <div className="detalhe-acoes-secundarias">
-        <button
-          type="button"
-          className="btn-favoritar-card"
-          onClick={handleAlternarFavorito}
-        >
-          {ehFavorito ? 'Favoritado ★' : 'Favoritar'}
-        </button>
+      {!ehLojista && (
+        <div className="detalhe-acoes-secundarias">
+          <button
+            type="button"
+            className="btn-favoritar-card"
+            onClick={handleAlternarFavorito}
+          >
+            {ehFavorito ? 'Favoritado ★' : 'Favoritar'}
+          </button>
 
-        <button
-          type="button"
-          className="btn-avaliar-card"
-          onClick={() => aoAvaliar(ponto)}
-        >
-          Avaliar
-        </button>
-      </div>
+          {ehEstabelecimento && (
+            <button
+              type="button"
+              className="btn-avaliar-card"
+              onClick={() => aoAvaliar(ponto)}
+            >
+              Avaliar
+            </button>
+          )}
+        </div>
+      )}
     </aside>
   );
 }

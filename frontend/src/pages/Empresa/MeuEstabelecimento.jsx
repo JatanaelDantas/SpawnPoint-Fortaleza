@@ -1,3 +1,4 @@
+
 import React, { useEffect, useRef, useState } from 'react';
 import {
   MapContainer,
@@ -68,6 +69,13 @@ const FORMULARIO_VAZIO = {
   categoria: ''
 };
 
+function criarFormularioVazio() {
+  return {
+    ...FORMULARIO_VAZIO,
+    horarios: HORARIOS_INICIAIS.map((item) => ({ ...item }))
+  };
+}
+
 function formatarCEP(valor) {
   const numeros = String(valor || '')
     .replace(/\D/g, '')
@@ -95,7 +103,6 @@ function resumirHorarios(horarios) {
     .filter((item) => item.aberto)
     .map((item) => {
       const dia = DIAS.find((d) => d.id === item.dia);
-
       return `${dia?.nome || item.dia}: ${item.abertura} às ${item.fechamento}`;
     })
     .join(' | ') || 'Fechado';
@@ -156,11 +163,9 @@ function MarcadorAjustavel({ posicao, nome, onSelecionar }) {
       eventHandlers={{
         dragend() {
           const marcador = marcadorRef.current;
-
           if (!marcador) return;
 
           const local = marcador.getLatLng();
-
           onSelecionar(local.lat, local.lng);
         }
       }}
@@ -193,11 +198,7 @@ function Campo({
 }
 
 export default function MeuEstabelecimento() {
-  const [form, setForm] = useState(() => ({
-    ...FORMULARIO_VAZIO,
-    horarios: HORARIOS_INICIAIS.map((item) => ({ ...item }))
-  }));
-
+  const [form, setForm] = useState(criarFormularioVazio);
   const [buscando, setBuscando] = useState(false);
   const [buscandoCEP, setBuscandoCEP] = useState(false);
   const [identificando, setIdentificando] = useState(false);
@@ -206,7 +207,6 @@ export default function MeuEstabelecimento() {
   const [localEncontrado, setLocalEncontrado] = useState('');
   const [resultados, setResultados] = useState([]);
   const [modoManual, setModoManual] = useState(false);
-  const [fotos, setFotos] = useState([]);
   const [grupoInicio, setGrupoInicio] = useState('segunda');
   const [grupoFim, setGrupoFim] = useState('sexta');
   const [grupoAbertura, setGrupoAbertura] = useState('09:00');
@@ -216,6 +216,51 @@ export default function MeuEstabelecimento() {
   const [falhaConsulta, setFalhaConsulta] = useState(false);
   const [salvandoServidor, setSalvandoServidor] = useState(false);
   const [cadastroExistente, setCadastroExistente] = useState(false);
+  const requisicaoRef = useRef(0);
+
+  const carregarEstabelecimento = async () => {
+    setCarregandoServidor(true);
+    setFalhaConsulta(false);
+    setErro('');
+
+    try {
+      const dados = await buscarMeuEstabelecimento();
+
+      setCadastroExistente(Boolean(dados?.id));
+
+      if (dados?.id) {
+        setForm({
+          ...FORMULARIO_VAZIO,
+          ...dados,
+          horarios: DIAS.map((dia, indice) => ({
+            ...HORARIOS_INICIAIS[indice],
+            ...(Array.isArray(dados.horarios)
+              ? dados.horarios.find((item) => item.dia === dia.id) || {}
+              : {})
+          }))
+        });
+
+        setModoManual(true);
+        setLocalEncontrado(dados.endereco || '');
+        setIntervaloAplicado(null);
+        salvarEstabelecimentoPreview(dados);
+      } else {
+        setForm(criarFormularioVazio());
+        setModoManual(false);
+        setLocalEncontrado('');
+        setResultados([]);
+        setIntervaloAplicado(null);
+        removerEstabelecimentoPreview();
+      }
+    } catch (erroConsulta) {
+      setFalhaConsulta(true);
+      setErro(
+        `Não foi possível consultar seu cadastro: ${erroConsulta.message}`
+      );
+    } finally {
+      setCarregandoServidor(false);
+    }
+  };
 
   useEffect(() => {
     let ativo = true;
@@ -240,12 +285,11 @@ export default function MeuEstabelecimento() {
             }))
           });
 
+          setModoManual(true);
+          setLocalEncontrado(dados.endereco || '');
           salvarEstabelecimentoPreview(dados);
         } else {
-          setForm({
-            ...FORMULARIO_VAZIO,
-            horarios: HORARIOS_INICIAIS.map((item) => ({ ...item }))
-          });
+          setForm(criarFormularioVazio());
           setModoManual(false);
           setLocalEncontrado('');
           setResultados([]);
@@ -267,19 +311,6 @@ export default function MeuEstabelecimento() {
 
     return () => {
       ativo = false;
-    };
-  }, []);
-
-  const fotosRef = useRef([]);
-  const requisicaoRef = useRef(0);
-
-  useEffect(() => {
-    return () => {
-      requisicaoRef.current += 1;
-
-      fotosRef.current.forEach((foto) => {
-        URL.revokeObjectURL(foto.url);
-      });
     };
   }, []);
 
@@ -306,9 +337,7 @@ export default function MeuEstabelecimento() {
         };
       }
 
-      if (
-        ['rua', 'numero', 'bairro', 'cep'].includes(name)
-      ) {
+      if (['rua', 'numero', 'bairro', 'cep'].includes(name)) {
         return {
           ...anterior,
           [name]: name === 'cep' ? formatarCEP(value) : value
@@ -676,64 +705,6 @@ export default function MeuEstabelecimento() {
     }
   };
 
-  const selecionarFotos = (event) => {
-    const arquivos = Array.from(
-      event.target.files || []
-    );
-
-    event.target.value = '';
-    setErro('');
-
-    if (
-      arquivos.length + fotosRef.current.length > 4
-    ) {
-      setErro('Selecione no máximo 4 fotos.');
-      return;
-    }
-
-    if (
-      arquivos.some((arquivo) =>
-        !arquivo.type.startsWith('image/') ||
-        arquivo.size > 5 * 1024 * 1024
-      )
-    ) {
-      setErro(
-        'Use apenas imagens de até 5 MB cada.'
-      );
-      return;
-    }
-
-    const novas = arquivos.map((arquivo) => ({
-      id: crypto.randomUUID(),
-      nome: arquivo.name,
-      arquivo,
-      url: URL.createObjectURL(arquivo)
-    }));
-
-    fotosRef.current = [
-      ...fotosRef.current,
-      ...novas
-    ];
-
-    setFotos(fotosRef.current);
-  };
-
-  const removerFoto = (id) => {
-    const foto = fotosRef.current.find(
-      (item) => item.id === id
-    );
-
-    if (foto) {
-      URL.revokeObjectURL(foto.url);
-    }
-
-    fotosRef.current = fotosRef.current.filter(
-      (item) => item.id !== id
-    );
-
-    setFotos(fotosRef.current);
-  };
-
   const salvarPrevia = async (event) => {
     event.preventDefault();
 
@@ -843,9 +814,10 @@ export default function MeuEstabelecimento() {
 
       setCadastroExistente(true);
       salvarEstabelecimentoPreview(salvo);
+      setFalhaConsulta(false);
 
       setAviso(
-        'Estabelecimento salvo no banco e publicado automaticamente.'
+        'Estabelecimento salvo com sucesso. Suas informações já estão disponíveis para consulta.'
       );
     } catch (erroSalvar) {
       setErro(
@@ -886,10 +858,82 @@ export default function MeuEstabelecimento() {
         <span className="dot-orange" />
         {carregandoServidor
           ? 'Consultando cadastro...'
-          : cadastroExistente
-            ? 'Estabelecimento publicado'
-            : 'Cadastro automático · sem aprovação'}
+          : falhaConsulta
+            ? 'Erro ao consultar cadastro'
+            : cadastroExistente
+              ? 'Estabelecimento publicado'
+              : 'Estabelecimento não configurado'}
       </div>
+
+      {!carregandoServidor && !falhaConsulta && !cadastroExistente && (
+        <div
+          role="status"
+          style={{
+            marginBottom: '24px',
+            padding: '22px 24px',
+            background: 'rgba(255, 122, 0, 0.07)',
+            border: '1px solid rgba(255, 122, 0, 0.3)',
+            borderRadius: '12px',
+            color: '#f4f0eb'
+          }}
+        >
+          <h2
+            style={{
+              margin: '0 0 10px',
+              fontSize: '20px',
+              fontWeight: 800,
+              color: '#ff994d'
+            }}
+          >
+            Seu estabelecimento ainda não foi cadastrado
+          </h2>
+
+          <p
+            style={{
+              margin: 0,
+              fontSize: '14px',
+              lineHeight: 1.7,
+              color: '#c7bec5'
+            }}
+          >
+            Sua conta comercial foi criada, mas você ainda
+            precisa configurar o estabelecimento. Escolha a
+            categoria, informe a descrição, defina os horários
+            de funcionamento e marque o endereço no mapa.
+            Depois, clique em Cadastrar estabelecimento para
+            salvar tudo no sistema.
+          </p>
+        </div>
+      )}
+
+      {!carregandoServidor && falhaConsulta && (
+        <div
+          role="alert"
+          style={{
+            marginBottom: '24px',
+            padding: '22px',
+            border: '1px solid rgba(255, 100, 100, 0.4)',
+            borderRadius: '12px',
+            background: 'rgba(255, 100, 100, 0.06)'
+          }}
+        >
+          <h2 style={{ margin: '0 0 10px', fontSize: '19px' }}>
+            Não foi possível consultar seu estabelecimento
+          </h2>
+
+          <p style={{ color: '#ccc', marginBottom: '16px' }}>
+            {erro}
+          </p>
+
+          <button
+            type="button"
+            className="btn-buscar-mapa"
+            onClick={carregarEstabelecimento}
+          >
+            Tentar novamente
+          </button>
+        </div>
+      )}
 
       <form
         onSubmit={salvarPrevia}
@@ -984,10 +1028,7 @@ export default function MeuEstabelecimento() {
                   }
                 >
                   {DIAS.map((dia) => (
-                    <option
-                      key={dia.id}
-                      value={dia.id}
-                    >
+                    <option key={dia.id} value={dia.id}>
                       {dia.nome}
                     </option>
                   ))}
@@ -1003,10 +1044,7 @@ export default function MeuEstabelecimento() {
                   }
                 >
                   {DIAS.map((dia) => (
-                    <option
-                      key={dia.id}
-                      value={dia.id}
-                    >
+                    <option key={dia.id} value={dia.id}>
                       {dia.nome}
                     </option>
                   ))}
@@ -1326,52 +1364,6 @@ export default function MeuEstabelecimento() {
           )}
         </section>
 
-        <section className="fotos-section">
-          <h2>Fotos do estabelecimento</h2>
-          <p>
-            Até 4 imagens, com no máximo 5 MB cada.
-          </p>
-
-          <input
-            aria-label="Adicionar fotos do estabelecimento"
-            type="file"
-            accept="image/*"
-            multiple
-            onChange={selecionarFotos}
-          />
-
-          {fotos.length > 0 && (
-            <div className="fotos-grid">
-              {fotos.map((foto) => (
-                <div
-                  className="foto-preview"
-                  key={foto.id}
-                >
-                  <img
-                    src={foto.url}
-                    alt={foto.nome}
-                  />
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      removerFoto(foto.id)
-                    }
-                    aria-label={`Remover ${foto.nome}`}
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <small>
-            As fotos são apenas pré-visualizadas.
-            O upload será conectado ao backend depois.
-          </small>
-        </section>
-
         <section className="mapa-section">
           <h2>Localização no mapa</h2>
 
@@ -1439,7 +1431,7 @@ export default function MeuEstabelecimento() {
           </div>
         </section>
 
-        {erro && (
+        {erro && !falhaConsulta && (
           <p
             className="mensagem-erro"
             role="alert"
@@ -1472,12 +1464,6 @@ export default function MeuEstabelecimento() {
               ? 'Salvar alterações'
               : 'Cadastrar estabelecimento'}
         </button>
-
-        <p className="nota-salvamento">
-          Os dados do estabelecimento são armazenados
-          no servidor. As fotos ainda são somente
-          pré-visualizações locais.
-        </p>
       </form>
     </div>
   );

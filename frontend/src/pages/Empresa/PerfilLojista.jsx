@@ -1,5 +1,5 @@
-
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { useAvatarLojista } from '../../utils/avatarLojista';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { buscarMinhaConta, alterarMinhaSenha } from '../../services/conta';
@@ -136,6 +136,9 @@ function CampoCadastral({ titulo, valor, icone }) {
 export default function PerfilLojista() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const { foto, chave } = useAvatarLojista(user);
+  const inputFotoRef = useRef(null);
+  const [erroFoto, setErroFoto] = useState('');
 
   const [perfil, setPerfil] = useState(user || null);
   const [erroPerfil, setErroPerfil] = useState('');
@@ -203,6 +206,40 @@ export default function PerfilLojista() {
         .join('')
         .toLocaleUpperCase('pt-BR')
     : '🏪';
+
+  const escolherFoto = (evento) => {
+    const arquivo = evento.target.files?.[0];
+    evento.target.value = '';
+    if (!arquivo || !chave) return;
+    setErroFoto('');
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(arquivo.type)) {
+      setErroFoto('Selecione uma imagem JPG, PNG ou WEBP.');
+      return;
+    }
+    if (arquivo.size > 2 * 1024 * 1024) {
+      setErroFoto('A foto deve ter no máximo 2 MB.');
+      return;
+    }
+    const leitor = new FileReader();
+    leitor.onload = () => {
+      if (typeof leitor.result !== 'string') return;
+      try {
+        localStorage.setItem(chave, leitor.result);
+        window.dispatchEvent(new Event('spawnpoint:lojista-avatar-atualizado'));
+      } catch {
+        setErroFoto('Não foi possível salvar a foto neste navegador.');
+      }
+    };
+    leitor.onerror = () => setErroFoto('Não foi possível ler a imagem.');
+    leitor.readAsDataURL(arquivo);
+  };
+
+  const removerFoto = () => {
+    if (!chave) return;
+    localStorage.removeItem(chave);
+    setErroFoto('');
+    window.dispatchEvent(new Event('spawnpoint:lojista-avatar-atualizado'));
+  };
 
   const sairDaConta = () => {
     logout();
@@ -304,8 +341,18 @@ export default function PerfilLojista() {
 
       <section className="pl-identidade-card">
         <div className="pl-identidade-info">
-          <div className="pl-avatar-grande">
-            {iniciais}
+          <div className="pl-avatar-controles">
+            <div className="pl-avatar-grande">
+              {foto ? <img src={foto} alt={`Foto de ${nomeFantasia}`} className="pl-avatar-imagem" /> : iniciais}
+            </div>
+            <input ref={inputFotoRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={escolherFoto} hidden />
+            <div className="pl-avatar-acoes">
+              <button type="button" onClick={() => inputFotoRef.current?.click()} disabled={!chave}>
+                {foto ? 'Trocar foto' : 'Adicionar foto'}
+              </button>
+              {foto && <button type="button" onClick={removerFoto}>Remover</button>}
+            </div>
+            {erroFoto && <span className="pl-avatar-erro" role="alert">{erroFoto}</span>}
           </div>
 
           <div className="pl-identidade-texto">
