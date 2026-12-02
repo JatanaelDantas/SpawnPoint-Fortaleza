@@ -1,11 +1,14 @@
+
 .navbar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1rem 2rem;
+  gap: 24px;
+  padding: 16px 32px;
   background-color: #121214;
   border-bottom: 1px solid #2a2a30;
   color: #ffffff;
+  font-family: 'Inter', system-ui, sans-serif;
 }
 
 .navbar-logo {
@@ -13,52 +16,89 @@
   display: flex;
   flex-direction: column;
   line-height: 1;
+  flex-shrink: 0;
 }
 
 .logo-title {
-  font-size: 1.1rem;
+  font-size: 17px;
   letter-spacing: 1px;
   color: #ffffff;
 }
 
 .logo-subtitle {
-  font-size: 0.8rem;
-  color: #ff6b00;
-  font-weight: bold;
+  font-size: 13px;
+  color: #ff7a00;
+  font-weight: 700;
 }
 
 .navbar-menu {
   display: flex;
-  gap: 2rem;
+  gap: 32px;
   align-items: center;
+  flex-wrap: wrap;
 }
 
 .nav-item {
-  color: #a0a0a0;
+  color: #aaa3b1;
   text-decoration: none;
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: 14px;
   letter-spacing: 0.5px;
   transition: color 0.2s;
 }
 
 .nav-item:hover,
 .nav-item.active {
-  color: #ff6b00;
+  color: #ff7a00;
 }
 
 .btn-auth {
   background-color: transparent;
-  border: 1px solid #ff6b00;
-  color: #ff6b00;
-  padding: 0.4rem 1.2rem;
+  border: 1px solid #ff7a00;
+  color: #ff7a00;
+  padding: 8px 19px;
   border-radius: 4px;
+  font-family: inherit;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s;
 }
 
 .btn-auth:hover {
-  background-color: #ff6b00;
-  color: #ffffff;
+  background-color: #ff7a00;
+  color: #121214;
+}
+
+@media (max-width: 768px) {
+  .navbar {
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 16px 20px;
+    gap: 18px;
+  }
+
+  .navbar-menu {
+    width: 100%;
+    justify-content: center;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .navbar {
+    padding: 14px 16px;
+  }
+
+  .navbar-menu {
+    gap: 12px;
+  }
+
+  .nav-item {
+    font-size: 13px;
+  }
+
+  .btn-auth {
+    padding: 8px 12px;
+  }
 }

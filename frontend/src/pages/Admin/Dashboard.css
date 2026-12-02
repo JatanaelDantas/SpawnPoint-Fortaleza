@@ -1,8 +1,12 @@
+
 .admin-dashboard {
   display: flex;
   flex-direction: column;
   gap: 28px;
   color: #ffffff;
+  font-family: inherit;
+  font-size: var(--font-body, 15px);
+  line-height: 1.5;
 }
 
 .admin-header {
@@ -15,15 +19,18 @@
 
 .admin-header h1 {
   margin: 0 0 6px;
-  font-size: 32px;
+  font-size: var(--font-page-title, 32px);
   font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.8px;
   color: #ffffff;
 }
 
 .admin-header p {
   margin: 0;
   color: #aaa;
-  font-size: 15px;
+  font-size: var(--font-body, 15px);
+  line-height: 1.7;
 }
 
 .admin-btn-atualizar {
@@ -32,8 +39,9 @@
   border: 1px solid #ff6b00;
   background: transparent;
   color: #ff6b00;
+  font-family: inherit;
   font-weight: 700;
-  font-size: 13px;
+  font-size: 14px;
   cursor: pointer;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
@@ -84,7 +92,7 @@
 }
 
 .admin-card-metrica span {
-  font-size: 13px;
+  font-size: var(--font-small, 13px);
   color: #aaa;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -94,6 +102,8 @@
 .admin-card-metrica strong {
   font-size: 32px;
   font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.8px;
   color: #ff6b00;
 }
 
@@ -117,8 +127,10 @@
 
 .admin-ferramentas h2 {
   margin: 0;
-  font-size: 20px;
-  font-weight: 700;
+  font-size: var(--font-section-title, 22px);
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -0.35px;
   color: #ffffff;
 }
 
@@ -135,6 +147,7 @@
   border: 1px solid #333;
   background: #121212;
   color: #ffffff;
+  font-family: inherit;
   font-size: 14px;
   outline: none;
 }
@@ -203,6 +216,7 @@
   border: 1px solid rgba(255, 85, 85, 0.45);
   background: rgba(255, 85, 85, 0.12);
   color: #ff7a7a;
+  font-family: inherit;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
@@ -240,6 +254,7 @@
   margin: 0 0 10px;
   font-size: 20px;
   font-weight: 800;
+  line-height: 1.35;
 }
 
 .admin-modal-box p {
@@ -261,6 +276,8 @@
   border: 1px solid #383838;
   background: transparent;
   color: #ffffff;
+  font-family: inherit;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -272,6 +289,8 @@
   border: none;
   background: #ff6b00;
   color: #ffffff;
+  font-family: inherit;
+  font-size: 14px;
   font-weight: 800;
   cursor: pointer;
 }
@@ -280,4 +299,31 @@
 .admin-btn-confirmar:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+@media (max-width: 720px) {
+  .admin-header h1 {
+    font-size: 27px;
+  }
+
+  .admin-ferramentas h2 {
+    font-size: 20px;
+  }
+
+  .admin-usuarios-secao {
+    padding: 20px;
+  }
+
+  .admin-filtros {
+    width: 100%;
+  }
+
+  .admin-filtros input {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .admin-modal-box {
+    padding: 24px 20px;
+  }
 }

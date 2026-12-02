@@ -12,6 +12,8 @@
   border: 1px solid #403a47;
   border-radius: 10px;
   color: #f8f7fa;
+  font-family: inherit;
+  font-size: 15px;
   cursor: pointer;
   text-align: left;
   transition: border-color .2s, background .2s;
@@ -31,12 +33,13 @@
   display: block;
   margin-bottom: 5px;
   font-size: 15px;
+  font-weight: 800;
 }
 
 .sp-register-profile small {
   display: block;
   color: #aaa3b1;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.5;
 }
 

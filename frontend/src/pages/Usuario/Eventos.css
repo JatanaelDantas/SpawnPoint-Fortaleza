@@ -1,8 +1,10 @@
+
 .page-container {
   padding: 2rem 4rem;
   background-color: #121214;
   min-height: 100vh;
   color: #ffffff;
+  font-family: 'Inter', sans-serif;
 }
 
 .page-header {
@@ -11,38 +13,41 @@
 
 .subtitle {
   color: #ff6b00;
-  font-size: 0.85rem;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 1px;
 }
 
 .title {
-  font-size: 3rem;
+  font-size: 32px;
   font-weight: 900;
   margin: 0.5rem 0;
   text-transform: uppercase;
+  line-height: 1.2;
 }
 
 .description {
   color: #a0a0a0;
-  font-size: 1rem;
+  font-size: 15px;
+  line-height: 1.6;
 }
 
 .empty-state {
-  color: #666;
+  color: #888;
+  font-size: 15px;
   font-style: italic;
 }
 
 .eventos-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 450px), 1fr));
   gap: 1.5rem;
 }
 
 .evento-card {
   background-color: #1e1e24;
   border: 1px solid #2a2a30;
-  border-left: 4px solid #ff6b00; /* Sobrescrito via style inline */
+  border-left: 4px solid #ff6b00;
   border-radius: 8px;
   padding: 1.5rem;
   display: flex;
@@ -51,21 +56,22 @@
 }
 
 .evento-categoria {
-  font-size: 0.75rem;
-  font-weight: bold;
+  font-size: 13px;
+  font-weight: 700;
   letter-spacing: 1px;
   margin-bottom: 0.5rem;
   display: block;
 }
 
 .evento-titulo {
-  font-size: 1.25rem;
-  font-weight: bold;
+  font-size: 17px;
+  font-weight: 800;
   margin: 0;
+  line-height: 1.4;
 }
 
 .evento-subtitulo {
-  font-size: 0.9rem;
+  font-size: 13px;
   color: #ff6b00;
   margin: 0.2rem 0 1rem 0;
   text-transform: uppercase;
@@ -73,27 +79,32 @@
 
 .evento-detalhes {
   display: flex;
+  flex-wrap: wrap;
   gap: 1rem;
-  color: #888;
-  font-size: 0.85rem;
+  color: #aaa;
+  font-size: 13px;
   margin-bottom: 1.5rem;
+  line-height: 1.5;
 }
 
 .evento-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
   border-top: 1px solid #2a2a30;
   padding-top: 1rem;
 }
 
 .evento-preco {
-  font-size: 1.25rem;
-  font-weight: bold;
+  font-size: 17px;
+  font-weight: 800;
 }
 
 .evento-acoes {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
@@ -104,6 +115,8 @@
   padding: 0.5rem 1rem;
   border-radius: 4px;
   cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
   font-weight: 600;
   transition: all 0.2s;
 }
@@ -119,10 +132,40 @@
   padding: 0.5rem 1rem;
   border-radius: 4px;
   cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
   font-weight: 600;
   transition: all 0.2s;
 }
 
 .btn-participar:hover {
   background: #e65c00;
+}
+
+@media (max-width: 768px) {
+  .page-container {
+    padding: 2rem 1.5rem;
+  }
+
+  .page-header {
+    margin-bottom: 2rem;
+  }
+
+  .title {
+    font-size: 28px;
+  }
+}
+
+@media (max-width: 480px) {
+  .page-container {
+    padding: 1.5rem 1rem;
+  }
+
+  .evento-card {
+    padding: 1.25rem;
+  }
+
+  .evento-acoes {
+    width: 100%;
+  }
 }

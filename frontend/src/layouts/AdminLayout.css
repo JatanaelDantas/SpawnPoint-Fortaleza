@@ -1,9 +1,12 @@
+
 .admin-container {
   display: flex;
   min-height: 100vh;
   background-color: #09090d;
   color: #ffffff;
-  font-family: system-ui, -apple-system, sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: var(--font-body, 15px);
+  line-height: 1.5;
 }
 
 .admin-sidebar {
@@ -25,20 +28,23 @@
 
 .sidebar-logo strong {
   font-size: 18px;
-  letter-spacing: 2px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  line-height: 1.2;
   color: #ffffff;
 }
 
 .sidebar-logo span {
   font-size: 12px;
-  letter-spacing: 4px;
+  font-weight: 700;
+  letter-spacing: 3px;
   color: #aa3bff;
 }
 
 .sidebar-nav {
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 12px;
   flex: 1;
 }
 
@@ -47,6 +53,7 @@
   text-decoration: none;
   font-size: 14px;
   font-weight: 600;
+  line-height: 1.5;
   padding: 12px 15px;
   border-radius: 8px;
   transition: background 0.2s ease, color 0.2s ease;
@@ -63,6 +70,8 @@
   border-radius: 8px;
   background: transparent;
   color: #fca5a5;
+  font-family: inherit;
+  font-size: 14px;
   font-weight: 800;
   cursor: pointer;
   transition: border 0.2s ease, background 0.2s ease;
@@ -75,7 +84,55 @@
 
 .admin-content {
   flex: 1;
+  min-width: 0;
   padding: 40px;
   box-sizing: border-box;
   overflow-y: auto;
+}
+
+@media (max-width: 1000px) {
+  .admin-sidebar {
+    width: 230px;
+    padding: 26px 16px;
+  }
+
+  .admin-content {
+    padding: 32px;
+  }
+}
+
+@media (max-width: 720px) {
+  .admin-container {
+    flex-direction: column;
+  }
+
+  .admin-sidebar {
+    width: 100%;
+    padding: 20px;
+    border-right: none;
+    border-bottom: 1px solid #27242d;
+  }
+
+  .sidebar-logo {
+    margin-bottom: 20px;
+  }
+
+  .sidebar-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .nav-link {
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+
+  .btn-logout {
+    margin-top: 16px;
+  }
+
+  .admin-content {
+    padding: 24px 20px;
+  }
 }

@@ -3,6 +3,7 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
+  font-size: 15px;
 }
 
 .perfil-seguranca-cabecalho {
@@ -15,6 +16,8 @@
 
 .perfil-seguranca-cabecalho p {
   margin-bottom: 0;
+  font-size: 15px;
+  line-height: 1.6;
 }
 
 .perfil-seguranca-form {
@@ -33,10 +36,14 @@
 .perfil-seguranca-form input {
   width: 100%;
   box-sizing: border-box;
+  font-family: inherit;
+  font-size: 15px;
 }
 
 .perfil-seguranca-form button {
   align-self: flex-start;
+  font-family: inherit;
+  font-size: 15px;
 }
 
 .perfil-seguranca-erro,
@@ -44,6 +51,8 @@
   padding: 12px 14px;
   border-radius: 8px;
   margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
 }
 
 .perfil-seguranca-erro {
@@ -56,4 +65,15 @@
   color: #a4e6ba;
   background: rgba(38, 153, 85, 0.12);
   border: 1px solid rgba(38, 153, 85, 0.4);
+}
+
+@media (max-width: 600px) {
+  .perfil-seguranca-form {
+    max-width: 100%;
+  }
+
+  .perfil-seguranca-form button {
+    width: 100%;
+    align-self: stretch;
+  }
 }

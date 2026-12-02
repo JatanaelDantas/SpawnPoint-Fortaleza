@@ -16,12 +16,14 @@
 .spm-shell :is(.configuracoes-container, .estatisticas-container, .estabelecimento-container, .meus-eventos-container, .perfil-page-container, .visao-geral-container) {
   width: 100%;
   color: var(--empresa-texto);
-  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: inherit;
+  font-size: var(--font-body, 15px);
+  line-height: 1.5;
 }
 
 .spm-shell :is(.cfg-page-header h1, .est-page-header h1, .estabelecimento-intro h1, .me-page-header h1, .pl-page-header h1, .vg-page-title) {
   color: #fff;
-  font-size: 32px;
+  font-size: var(--font-page-title, 32px);
   font-weight: 800;
   line-height: 1.2;
   letter-spacing: -0.8px;
@@ -29,7 +31,7 @@
 
 .spm-shell :is(.cfg-page-header p, .est-page-header p, .estabelecimento-intro p, .me-page-header p, .pl-page-header p, .vg-greeting) {
   color: var(--empresa-secundario);
-  font-size: 14px;
+  font-size: var(--font-body, 15px);
   line-height: 1.7;
 }
 
@@ -60,12 +62,15 @@
 
 .spm-shell :is(.cfg-card-header h2, .est-panel-header h2, .me-form-header h2, .pl-card-header h2, .vg-card-header h3) {
   color: #fff;
+  font-size: var(--font-section-title, 22px);
   font-weight: 800;
+  line-height: 1.35;
   letter-spacing: -0.25px;
 }
 
 .spm-shell :is(.cfg-card-header p, .est-panel-header p, .me-form-header p, .pl-card-header p, .vg-section-heading p) {
   color: var(--empresa-secundario);
+  font-size: var(--font-body, 15px);
   line-height: 1.65;
 }
 
@@ -255,7 +260,7 @@
 
 .spm-shell .estabelecimento-container :is(.secao-cabecalho h2, .mapa-section h2, .fotos-section h2) {
   color: #fff;
-  font-size: 21px;
+  font-size: var(--font-section-title, 22px);
   font-weight: 800;
   line-height: 1.35;
   letter-spacing: -0.35px;
@@ -268,7 +273,7 @@
 
 .spm-shell .estabelecimento-container :is(.form-group > span, .form-group > label) {
   color: #d2cbd7;
-  font-size: 13px;
+  font-size: var(--font-small, 13px);
   font-weight: 600;
 }
 
@@ -280,7 +285,7 @@
   border-radius: 9px;
   background: var(--empresa-campo);
   color: #fff;
-  font-size: 14px;
+  font-size: var(--font-body, 15px);
   font-family: inherit;
   transition: border-color 0.2s, box-shadow 0.2s;
 }
@@ -441,7 +446,7 @@
 
 .spm-shell .me-form-group > span {
   color: #d2cbd7;
-  font-size: 13px;
+  font-size: var(--font-small, 13px);
   font-weight: 600;
 }
 

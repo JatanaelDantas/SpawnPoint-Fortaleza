@@ -670,66 +670,33 @@ function PerfilConteudo({ identificador }) {
               </div>
             </div>
 
-            <div
-              className="perfil-acoes-topo"
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'flex-end',
-                justifyContent: 'center',
-                gap: '16px',
-                marginLeft: 'auto'
-              }}
-            >
+
+            <div className="perfil-acoes-topo">
+              <button
+                type="button"
+                className="perfil-btn-secundario"
+                onClick={() => navigate('/mapa')}
+              >
+                Abrir Mapa
+              </button>
+
+              <button
+                type="button"
+                className="perfil-btn-secundario"
+                onClick={() => navigate('/eventos')}
+              >
+                Ver Eventos
+              </button>
+
               <button
                 type="button"
                 className="perfil-btn-sair-conta"
                 onClick={handleSolicitarSaida}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  minHeight: '44px',
-                  padding: '12px 20px',
-                  border: '1px solid #ff7a00',
-                  borderRadius: '8px',
-                  background: 'rgba(255, 122, 0, 0.12)',
-                  color: '#ffb278',
-                  fontSize: '13px',
-                  fontWeight: 800,
-                  cursor: 'pointer'
-                }}
               >
                 SAIR DA CONTA
               </button>
-
-              <div
-                className="perfil-acoes-atalhos"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'flex-end',
-                  flexWrap: 'wrap',
-                  gap: '12px'
-                }}
-              >
-                <button
-                  type="button"
-                  className="perfil-btn-primario"
-                  onClick={() => navigate('/mapa')}
-                >
-                  Abrir Mapa
-                </button>
-
-                <button
-                  type="button"
-                  className="perfil-btn-secundario"
-                  onClick={() => navigate('/eventos')}
-                >
-                  Ver Eventos
-                </button>
-              </div>
             </div>
+
           </section>
 
           <section className="perfil-resumo-rapido">
@@ -986,9 +953,8 @@ function PerfilConteudo({ identificador }) {
 
                     const detalheItem =
                       typeof item === 'object' && item?.nicho
-                        ? `${item.nicho}${
-                            item.endereco ? ` · ${item.endereco}` : ''
-                          }`
+                        ? `${item.nicho}${item.endereco ? ` · ${item.endereco}` : ''
+                        }`
                         : '';
 
                     return (

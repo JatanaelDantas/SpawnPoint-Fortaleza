@@ -1,13 +1,9 @@
 
-import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
+import { carregarPreferenciasLojista, EVENTO_PREFERENCIAS_LOJISTA } from '../../utils/preferenciasLojista';
 import { buscarMeuEstabelecimento } from '../../services/estabelecimentos';
-import {
-  listarMeusEventos,
-  criarEvento,
-  atualizarEvento,
-  excluirEvento
-} from '../../services/eventos';
+import { listarMeusEventos, criarEvento, atualizarEvento, excluirEvento } from '../../services/eventos';
 import './MeusEventos.css';
 
 const VAZIO = {
@@ -19,6 +15,8 @@ const VAZIO = {
   regras: '',
   premiacao: ''
 };
+
+const FORMATOS = ['Presencial', 'Semipresencial'];
 
 const dataBR = (valor) => valor
   ? valor.slice(0, 10).split('-').reverse().join('/')
@@ -62,28 +60,54 @@ function Campo({ label, ...props }) {
   );
 }
 
-function obterEndereco(estabelecimento) {
-  if (!estabelecimento) return '';
+function SeletorFormato({ valor, onChange, disabled }) {
+  return (
+    <div
+      className="me-form-group"
+      role="group"
+      aria-label="Formato do evento"
+    >
+      <span>Formato do evento *</span>
 
-  const principal = [
-    estabelecimento.rua,
-    estabelecimento.numero
-  ].filter(Boolean).join(', ');
+      <div className="me-formato-opcoes">
+        {FORMATOS.map((formato) => {
+          const selecionado = valor === formato;
 
-  const secundario = [
-    estabelecimento.bairro,
-    estabelecimento.cep
-      ? `CEP ${estabelecimento.cep}`
-      : ''
-  ].filter(Boolean).join(' · ');
+          return (
+            <button
+              key={formato}
+              type="button"
+              className={`me-formato-opcao ${selecionado ? 'selecionado' : ''}`}
+              aria-pressed={selecionado}
+              disabled={disabled}
+              onClick={() => onChange(formato)}
+            >
+              <span className="me-formato-opcao-titulo">
+                <span className="me-formato-opcao-indicador" />
+                {formato}
+              </span>
 
-  return [
-    principal || estabelecimento.endereco,
-    secundario
-  ].filter(Boolean).join(' · ');
+              <span className="me-formato-opcao-descricao">
+                {formato === 'Presencial'
+                  ? 'Atividades no estabelecimento'
+                  : 'Atividades no local e online'}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
 
 export default function MeusEventos() {
+  const { user } = useAuth();
+  const identificador = user?.id ?? user?.email ?? null;
+
+  const [preferencias, setPreferencias] = useState(
+    () => carregarPreferenciasLojista(user)
+  );
+
   const [estabelecimento, setEstabelecimento] = useState(null);
   const [falhaLocal, setFalhaLocal] = useState(false);
   const [eventos, setEventos] = useState([]);
@@ -94,94 +118,97 @@ export default function MeusEventos() {
   const [editandoId, setEditandoId] = useState(null);
   const [excluindoId, setExcluindoId] = useState(null);
   const [erro, setErro] = useState('');
-  const [erroLocal, setErroLocal] = useState('');
-  const [erroEventos, setErroEventos] = useState('');
   const [aviso, setAviso] = useState('');
-  const [tentativa, setTentativa] = useState(0);
 
-  const tentarNovamente = useCallback(() => {
-    setTentativa((atual) => atual + 1);
-  }, []);
+  useEffect(() => {
+    const atualizar = () => {
+      setPreferencias(carregarPreferenciasLojista(user));
+    };
+
+    atualizar();
+
+    window.addEventListener(EVENTO_PREFERENCIAS_LOJISTA, atualizar);
+
+    return () => {
+      window.removeEventListener(EVENTO_PREFERENCIAS_LOJISTA, atualizar);
+    };
+  }, [identificador]);
 
   useEffect(() => {
     let ativo = true;
 
-    async function carregarDados() {
-      setCarregando(true);
-      setFalhaLocal(false);
-      setErroLocal('');
-      setErroEventos('');
-      setErro('');
-      setEstabelecimento(null);
+    Promise.allSettled([
+      buscarMeuEstabelecimento(),
+      listarMeusEventos()
+    ])
+      .then(([resultadoLocal, resultadoEventos]) => {
+        if (!ativo) return;
 
-      const resultados = await Promise.allSettled([
-        buscarMeuEstabelecimento(),
-        listarMeusEventos()
-      ]);
-
-      if (!ativo) return;
-
-      const [resultadoLocal, resultadoEventos] = resultados;
-
-      if (resultadoLocal.status === 'fulfilled') {
-        setEstabelecimento(resultadoLocal.value);
-      } else {
-        setFalhaLocal(true);
-        setErroLocal(
-          resultadoLocal.reason?.message ||
-          'Não foi possível consultar seu estabelecimento.'
-        );
-      }
-
-      if (resultadoEventos.status === 'fulfilled') {
-        if (Array.isArray(resultadoEventos.value)) {
-          setEventos(resultadoEventos.value);
+        if (resultadoLocal.status === 'fulfilled') {
+          setEstabelecimento(resultadoLocal.value);
         } else {
-          setErroEventos(
-            'A API retornou uma lista de eventos inválida.'
+          setFalhaLocal(true);
+        }
+
+        if (resultadoEventos.status === 'fulfilled') {
+          setEventos(resultadoEventos.value);
+        }
+
+        const falhas = [resultadoLocal, resultadoEventos]
+          .filter((resultado) => resultado.status === 'rejected')
+          .map((resultado) => resultado.reason);
+
+        if (falhas.length) {
+          const semPermissao = falhas.some((falha) =>
+            falha.status === 401 || falha.status === 403
+          );
+
+          setErro(
+            semPermissao
+              ? 'Sua sessão foi recusada pelo servidor. Saia e entre novamente com a conta lojista.'
+              : falhas[0].message
           );
         }
-      } else {
-        setErroEventos(
-          resultadoEventos.reason?.message ||
-          'Não foi possível carregar seus eventos.'
-        );
-      }
-
-      setCarregando(false);
-    }
-
-    carregarDados();
+      })
+      .finally(() => {
+        if (ativo) {
+          setCarregando(false);
+        }
+      });
 
     return () => {
       ativo = false;
     };
-  }, [tentativa]);
+  }, []);
 
   const atualizarCampo = (evento) => {
-    const { name, value } = evento.target;
-
     setForm((atual) => ({
       ...atual,
-      [name]: value
+      [evento.target.name]: evento.target.value
+    }));
+
+    setErro('');
+  };
+
+  const atualizarFormato = (formato) => {
+    setForm((atual) => ({
+      ...atual,
+      formato
     }));
 
     setErro('');
   };
 
   const abrirCriacao = () => {
-    if (!estabelecimento || falhaLocal) return;
-
     setForm({ ...VAZIO });
     setEditandoId(null);
+    setExcluindoId(null);
     setErro('');
     setAviso('');
     setView('form');
   };
 
   const abrirEdicao = (evento) => {
-    if (!estabelecimento || falhaLocal) return;
-
     setForm({
       jogo: evento.jogo || '',
       formato: evento.formato || '',
@@ -193,25 +220,29 @@ export default function MeusEventos() {
     });
 
     setEditandoId(evento.id);
+    setExcluindoId(null);
     setErro('');
     setAviso('');
     setView('form');
+  };
+
+  const voltarParaLista = () => {
+    setView('list');
+    setEditandoId(null);
+    setErro('');
   };
 
   const salvarEvento = async (evento) => {
     evento.preventDefault();
     setErro('');
 
-    if (salvando) return;
+    const vagas = Number(form.vagas);
 
-    if (!estabelecimento || falhaLocal) {
-      setErro(
+    if (!estabelecimento) {
+      return setErro(
         'Cadastre seu estabelecimento antes de criar eventos.'
       );
-      return;
     }
-
-    const vagas = Number(form.vagas);
 
     if (
       !form.jogo.trim() ||
@@ -219,45 +250,29 @@ export default function MeusEventos() {
       !form.data ||
       !form.hora
     ) {
-      setErro(
+      return setErro(
         'Preencha jogo ou atividade, formato, data e horário.'
       );
-      return;
+    }
+
+    if (!FORMATOS.includes(form.formato)) {
+      return setErro(
+        'Selecione Presencial ou Semipresencial.'
+      );
     }
 
     if (!Number.isInteger(vagas) || vagas < 1) {
-      setErro(
+      return setErro(
         'Informe um total de vagas maior que zero.'
       );
-      return;
-    }
-
-    const eventoAtual = editandoId
-      ? eventos.find((item) => item.id === editandoId)
-      : null;
-
-    const vagasOcupadas = Number(
-      eventoAtual?.vagasOcupadas ?? 0
-    );
-
-    if (eventoAtual && vagas < vagasOcupadas) {
-      setErro(
-        `Este evento já possui ${vagasOcupadas} inscrições confirmadas. O total de vagas não pode ser menor que esse número.`
-      );
-      return;
     }
 
     const dataHora = `${form.data}T${form.hora}:00`;
-    const horarioEvento = new Date(dataHora).getTime();
 
-    if (Number.isNaN(horarioEvento)) {
-      setErro('Informe uma data e horário válidos.');
-      return;
-    }
-
-    if (!editandoId && horarioEvento <= Date.now()) {
-      setErro('Informe uma data e horário futuros.');
-      return;
+    if (!editandoId && new Date(dataHora).getTime() <= Date.now()) {
+      return setErro(
+        'Informe uma data e horário futuros.'
+      );
     }
 
     setSalvando(true);
@@ -276,45 +291,31 @@ export default function MeusEventos() {
         ? await atualizarEvento(editandoId, dados)
         : await criarEvento(dados);
 
-      if (salvo?.id) {
-        setEventos((lista) => editandoId
+      setEventos((lista) =>
+        editandoId
           ? lista.map((item) =>
-              item.id === editandoId ? salvo : item
+              item.id === salvo.id ? salvo : item
             )
           : [...lista, salvo]
-        );
-      } else {
-        const atualizados = await listarMeusEventos();
-
-        if (!Array.isArray(atualizados)) {
-          throw new Error(
-            'O evento foi salvo, mas não foi possível atualizar a lista.'
-          );
-        }
-
-        setEventos(atualizados);
-      }
+      );
 
       setView('list');
       setEditandoId(null);
       setForm({ ...VAZIO });
 
-      setAviso(editandoId
-        ? 'Evento atualizado no banco de dados.'
-        : 'Evento publicado com sucesso.'
+      setAviso(
+        editandoId
+          ? 'Evento atualizado.'
+          : 'Evento publicado com sucesso.'
       );
     } catch (falha) {
-      setErro(
-        falha.message || 'Não foi possível salvar o evento.'
-      );
+      setErro(falha.message);
     } finally {
       setSalvando(false);
     }
   };
 
   const confirmarExclusao = async (id) => {
-    if (salvando) return;
-
     setErro('');
     setSalvando(true);
 
@@ -328,37 +329,25 @@ export default function MeusEventos() {
       setExcluindoId(null);
       setAviso('Evento excluído do banco de dados.');
     } catch (falha) {
-      setErro(
-        falha.message || 'Não foi possível excluir o evento.'
-      );
+      setErro(falha.message);
     } finally {
       setSalvando(false);
     }
   };
-
-  const temEstabelecimento = Boolean(estabelecimento?.id);
-  const enderecoEstabelecimento = obterEndereco(estabelecimento);
 
   return (
     <div className="meus-eventos-container">
       <div className="me-page-header">
         <div>
           <h1>Meus eventos</h1>
-          <p>
-            Organize os eventos do seu estabelecimento geek.
-          </p>
+          <p>Organize os eventos do seu estabelecimento geek.</p>
         </div>
 
         {view === 'list' && (
           <button
             type="button"
             className="me-btn-criar"
-            disabled={
-              !temEstabelecimento ||
-              carregando ||
-              falhaLocal ||
-              salvando
-            }
+            disabled={!estabelecimento || carregando || falhaLocal}
             onClick={abrirCriacao}
           >
             <Icone tipo="plus" />
@@ -367,84 +356,15 @@ export default function MeusEventos() {
         )}
       </div>
 
-      {!carregando && !falhaLocal && !temEstabelecimento && (
-        <div
-          className="me-empty-state"
-          style={{
-            marginBottom: '28px',
-            border: '1px solid rgba(255, 122, 0, 0.3)'
-          }}
-        >
-          <div className="me-empty-icon">
-            <Icone tipo="map" />
-          </div>
-
-          <h3>Seu estabelecimento ainda não foi cadastrado</h3>
-
-          <p>
-            Sua conta comercial já está criada, mas você precisa
-            configurar seu estabelecimento antes de publicar eventos.
-            Cadastre o endereço, a categoria, a descrição e os horários
-            de funcionamento para começar.
-          </p>
-
-          <Link
-            to="/lojista/meu-estabelecimento"
-            className="me-btn-criar"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              textDecoration: 'none',
-              marginTop: '14px'
-            }}
-          >
-            <Icone tipo="plus" />
-            Cadastrar estabelecimento
-          </Link>
+      {!carregando && !falhaLocal && !estabelecimento && (
+        <div className="me-alerta-local">
+          Cadastre primeiro seu estabelecimento em{' '}
+          <strong>Meu estabelecimento</strong>.
         </div>
       )}
 
       {carregando && (
-        <p role="status">
-          Carregando eventos e verificando estabelecimento...
-        </p>
-      )}
-
-      {!carregando && falhaLocal && (
-        <div className="me-empty-state" role="alert">
-          <div className="me-empty-icon">
-            <Icone tipo="map" />
-          </div>
-
-          <h3>Não foi possível verificar seu estabelecimento</h3>
-
-          <p>{erroLocal}</p>
-
-          <button
-            type="button"
-            className="me-btn-criar"
-            onClick={tentarNovamente}
-          >
-            Tentar novamente
-          </button>
-        </div>
-      )}
-
-      {!carregando && erroEventos && (
-        <div className="me-empty-state" role="alert">
-          <h3>Não foi possível carregar seus eventos</h3>
-
-          <p>{erroEventos}</p>
-
-          <button
-            type="button"
-            className="me-btn-criar"
-            onClick={tentarNovamente}
-          >
-            Tentar novamente
-          </button>
-        </div>
+        <p>Carregando eventos...</p>
       )}
 
       {erro && (
@@ -459,7 +379,7 @@ export default function MeusEventos() {
         </p>
       )}
 
-      {!carregando && !erroEventos && (
+      {!carregando && (
         view === 'list' ? (
           <div className="me-lista-view">
             <div className="me-lista-cabecalho">
@@ -478,12 +398,10 @@ export default function MeusEventos() {
                 <h3>Nenhum evento cadastrado</h3>
 
                 <p>
-                  {temEstabelecimento
-                    ? 'Crie seu primeiro torneio, encontro ou atividade geek.'
-                    : 'Depois de cadastrar seu estabelecimento, você poderá criar torneios, encontros e outras atividades.'}
+                  Crie seu primeiro torneio, encontro ou atividade geek.
                 </p>
 
-                {temEstabelecimento && !falhaLocal && (
+                {estabelecimento && (
                   <button
                     type="button"
                     className="me-btn-criar"
@@ -500,13 +418,11 @@ export default function MeusEventos() {
                     (a.dataHora || '').localeCompare(b.dataHora || '')
                   )
                   .map((evento) => {
-                    const ocupadas = Number(
-                      evento.vagasOcupadas ?? 0
-                    );
+                    const ocupadas = evento.vagasOcupadas ?? 0;
 
                     const restantes = Math.max(
                       0,
-                      Number(evento.vagas ?? 0) - ocupadas
+                      (evento.vagas ?? 0) - ocupadas
                     );
 
                     return (
@@ -530,11 +446,6 @@ export default function MeusEventos() {
                             <button
                               type="button"
                               className="me-btn-editar"
-                              disabled={
-                                !temEstabelecimento ||
-                                falhaLocal ||
-                                salvando
-                              }
                               onClick={() => abrirEdicao(evento)}
                             >
                               <Icone tipo="edit" />
@@ -544,13 +455,11 @@ export default function MeusEventos() {
                             <button
                               type="button"
                               className="me-btn-excluir"
-                              disabled={
-                                !temEstabelecimento ||
-                                falhaLocal ||
-                                salvando
-                              }
+                              disabled={salvando}
                               onClick={() =>
-                                setExcluindoId(evento.id)
+                                preferencias.confirmarExclusoes
+                                  ? setExcluindoId(evento.id)
+                                  : confirmarExclusao(evento.id)
                               }
                               aria-label={`Excluir ${evento.jogo}`}
                             >
@@ -567,15 +476,12 @@ export default function MeusEventos() {
 
                           <span>
                             <Icone tipo="clock" />
-                            {evento.dataHora?.slice(11, 16) ||
-                              'Horário não informado'}
+                            {evento.dataHora?.slice(11, 16)}
                           </span>
 
                           <span>
                             <Icone tipo="map" />
-                            {evento.local ||
-                              estabelecimento?.nome ||
-                              'Local não informado'}
+                            {evento.local}
                           </span>
 
                           <span>
@@ -611,8 +517,8 @@ export default function MeusEventos() {
                         {excluindoId === evento.id && (
                           <div className="me-confirmar-exclusao">
                             <p>
-                              Excluir este evento e cancelar todas
-                              as inscrições vinculadas?
+                              Excluir este evento e cancelar todas as
+                              inscrições vinculadas?
                             </p>
 
                             <div>
@@ -631,9 +537,7 @@ export default function MeusEventos() {
                                 type="button"
                                 className="me-confirmar-nao"
                                 disabled={salvando}
-                                onClick={() =>
-                                  setExcluindoId(null)
-                                }
+                                onClick={() => setExcluindoId(null)}
                               >
                                 Cancelar
                               </button>
@@ -651,11 +555,7 @@ export default function MeusEventos() {
             <button
               type="button"
               className="me-voltar"
-              disabled={salvando}
-              onClick={() => {
-                setView('list');
-                setErro('');
-              }}
+              onClick={voltarParaLista}
             >
               <Icone tipo="arrow" />
               Voltar para meus eventos
@@ -680,11 +580,9 @@ export default function MeusEventos() {
                 <span>Estabelecimento vinculado</span>
 
                 <strong>
-                  {estabelecimento?.nome ||
-                    'Estabelecimento'}
-                  {enderecoEstabelecimento
-                    ? ` · ${enderecoEstabelecimento}`
-                    : ''}
+                  {estabelecimento?.nome}
+                  {' · '}
+                  {estabelecimento?.endereco}
                 </strong>
               </div>
             </div>
@@ -694,25 +592,26 @@ export default function MeusEventos() {
               onSubmit={salvarEvento}
             >
               <div className="me-form-grid">
-                <Campo
-                  label="Jogo ou atividade *"
-                  name="jogo"
-                  value={form.jogo}
-                  onChange={atualizarCampo}
-                  placeholder="Ex.: Pokémon TCG, RPG de mesa"
-                  required
-                  maxLength={120}
-                />
+                <div className="me-coluna-inteira">
+                  <Campo
+                    label="Jogo ou atividade *"
+                    name="jogo"
+                    value={form.jogo}
+                    onChange={atualizarCampo}
+                    placeholder="Ex.: Pokémon TCG, RPG de mesa"
+                    required
+                    maxLength={120}
+                    disabled={salvando}
+                  />
+                </div>
 
-                <Campo
-                  label="Formato *"
-                  name="formato"
-                  value={form.formato}
-                  onChange={atualizarCampo}
-                  placeholder="Ex.: Suíço, eliminatória, encontro casual"
-                  required
-                  maxLength={100}
-                />
+                <div className="me-coluna-inteira">
+                  <SeletorFormato
+                    valor={form.formato}
+                    onChange={atualizarFormato}
+                    disabled={salvando}
+                  />
+                </div>
 
                 <Campo
                   label="Data *"
@@ -721,6 +620,7 @@ export default function MeusEventos() {
                   value={form.data}
                   onChange={atualizarCampo}
                   required
+                  disabled={salvando}
                 />
 
                 <Campo
@@ -730,28 +630,35 @@ export default function MeusEventos() {
                   value={form.hora}
                   onChange={atualizarCampo}
                   required
+                  disabled={salvando}
                 />
 
-                <Campo
-                  label="Total de vagas *"
-                  type="number"
-                  name="vagas"
-                  min="1"
-                  step="1"
-                  value={form.vagas}
-                  onChange={atualizarCampo}
-                  required
-                />
+                <div className="me-coluna-inteira">
+                  <Campo
+                    label="Total de vagas *"
+                    type="number"
+                    name="vagas"
+                    min="1"
+                    step="1"
+                    value={form.vagas}
+                    onChange={atualizarCampo}
+                    required
+                    disabled={salvando}
+                  />
+                </div>
 
                 {editandoId && (
-                  <div className="me-form-group">
-                    <span>Vagas ocupadas</span>
+                  <div className="me-coluna-inteira">
+                    <div className="me-form-group">
+                      <span>Vagas ocupadas</span>
 
-                    <strong>
-                      {eventos.find(
-                        (evento) => evento.id === editandoId
-                      )?.vagasOcupadas ?? 0} inscrições confirmadas
-                    </strong>
+                      <strong>
+                        {eventos.find(
+                          (evento) => evento.id === editandoId
+                        )?.vagasOcupadas ?? 0}
+                        {' inscrições confirmadas'}
+                      </strong>
+                    </div>
                   </div>
                 )}
 
@@ -764,18 +671,22 @@ export default function MeusEventos() {
                     onChange={atualizarCampo}
                     rows={4}
                     maxLength={3000}
+                    disabled={salvando}
                     placeholder="Informe as regras e orientações para participantes"
                   />
                 </label>
 
-                <Campo
-                  label="Premiação (opcional)"
-                  name="premiacao"
-                  value={form.premiacao}
-                  onChange={atualizarCampo}
-                  maxLength={300}
-                  placeholder="Ex.: Troféu ou brindes"
-                />
+                <div className="me-coluna-inteira">
+                  <Campo
+                    label="Premiação (opcional)"
+                    name="premiacao"
+                    value={form.premiacao}
+                    onChange={atualizarCampo}
+                    maxLength={300}
+                    disabled={salvando}
+                    placeholder="Ex.: Troféu ou brindes"
+                  />
+                </div>
               </div>
 
               <div className="me-form-actions">
@@ -795,10 +706,7 @@ export default function MeusEventos() {
                   type="button"
                   className="me-btn-cancelar"
                   disabled={salvando}
-                  onClick={() => {
-                    setView('list');
-                    setErro('');
-                  }}
+                  onClick={voltarParaLista}
                 >
                   Cancelar
                 </button>
