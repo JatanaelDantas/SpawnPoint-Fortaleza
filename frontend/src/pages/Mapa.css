@@ -463,11 +463,18 @@
   z-index: 1000;
 }
 
+
 .detalhe-card {
   position: absolute;
   top: 100px;
   right: 40px;
   width: 360px;
+  max-height: calc(100dvh - 125px);
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #555 #121212;
   background: #121212;
   border: 1px solid #333;
   border-radius: 12px;
@@ -476,6 +483,7 @@
   z-index: 1000;
   box-shadow: 0 12px 35px rgba(0, 0, 0, 0.85);
 }
+
 
 .detalhe-card-header {
   display: flex;
